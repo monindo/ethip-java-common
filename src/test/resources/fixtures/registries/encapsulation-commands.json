@@ -1,0 +1,44 @@
+{
+ "entries": [
+  {
+   "value": 0,
+   "name": "NOP"
+  },
+  {
+   "value": 4,
+   "name": "ListServices"
+  },
+  {
+   "value": 99,
+   "name": "ListIdentity"
+  },
+  {
+   "value": 100,
+   "name": "ListInterfaces"
+  },
+  {
+   "value": 101,
+   "name": "RegisterSession"
+  },
+  {
+   "value": 102,
+   "name": "UnRegisterSession"
+  },
+  {
+   "value": 111,
+   "name": "SendRRData"
+  },
+  {
+   "value": 112,
+   "name": "SendUnitData"
+  },
+  {
+   "value": 114,
+   "name": "IndicateStatus"
+  },
+  {
+   "value": 115,
+   "name": "Cancel"
+  }
+ ]
+}

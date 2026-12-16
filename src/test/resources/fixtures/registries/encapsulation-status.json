@@ -1,0 +1,32 @@
+{
+ "entries": [
+  {
+   "value": 0,
+   "name": "success"
+  },
+  {
+   "value": 1,
+   "name": "invalid or unsupported command"
+  },
+  {
+   "value": 2,
+   "name": "insufficient memory"
+  },
+  {
+   "value": 3,
+   "name": "incorrect data"
+  },
+  {
+   "value": 100,
+   "name": "invalid session handle"
+  },
+  {
+   "value": 101,
+   "name": "invalid length"
+  },
+  {
+   "value": 105,
+   "name": "unsupported protocol revision"
+  }
+ ]
+}

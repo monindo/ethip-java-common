@@ -1,0 +1,40 @@
+{
+ "entries": [
+  {
+   "value": 0,
+   "name": "Null Address"
+  },
+  {
+   "value": 12,
+   "name": "ListIdentity response"
+  },
+  {
+   "value": 161,
+   "name": "Connected Address"
+  },
+  {
+   "value": 177,
+   "name": "Connected Data"
+  },
+  {
+   "value": 178,
+   "name": "Unconnected Data"
+  },
+  {
+   "value": 256,
+   "name": "ListServices response"
+  },
+  {
+   "value": 32768,
+   "name": "Sockaddr Info O->T"
+  },
+  {
+   "value": 32769,
+   "name": "Sockaddr Info T->O"
+  },
+  {
+   "value": 32770,
+   "name": "Sequenced Address"
+  }
+ ]
+}

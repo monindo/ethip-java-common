@@ -1,0 +1,247 @@
+package com.monindo.protocol.ethip.transport;
+
+import com.monindo.protocol.ethip.MalformedMessageException;
+import com.monindo.protocol.ethip.codec.Encapsulation;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.StandardSocketOptions;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.channels.SelectionKey;
+import java.nio.channels.SocketChannel;
+import java.time.Duration;
+import java.util.ArrayDeque;
+import java.util.Arrays;
+
+/**
+ * Encapsulation messages over one TCP connection. The length field alone delimits them. Loop thread only.
+ */
+public final class FramedTcp implements EventLoop.Handler {
+
+    private static final int INITIAL_BUFFER = 512;
+
+    /** Receives the messages of one connection. */
+    public interface Listener {
+        /** The connection is established (client side). */
+        default void connected() {
+        }
+
+        void message(Encapsulation message);
+
+        /** Called once. */
+        void closed(String reason);
+    }
+
+    /**
+     * Bounds of one connection.
+     *
+     * @param maxData        largest accepted data length
+     * @param maxPendingSend largest number of octets that wait to be sent
+     * @param partialTimeout time to finish a started message
+     */
+    public record Bounds(int maxData, int maxPendingSend, Duration partialTimeout) {
+    }
+
+    private final EventLoop loop;
+    private final SocketChannel channel;
+    private final Bounds bounds;
+    private final ArrayDeque<ByteBuffer> pending = new ArrayDeque<>();
+    private SelectionKey key;
+    private Listener listener;
+    private ByteBuffer in = ByteBuffer.allocate(INITIAL_BUFFER).order(ByteOrder.LITTLE_ENDIAN);
+    private EventLoop.Timer partialTimer;
+    private int pendingOctets;
+    private long lastReceived = System.nanoTime();
+    private boolean closed;
+
+    private FramedTcp(EventLoop loop, SocketChannel channel, Bounds bounds) {
+        this.loop = loop;
+        this.channel = channel;
+        this.bounds = bounds;
+    }
+
+    /** Takes a connected channel. */
+    public static FramedTcp accepted(EventLoop loop, SocketChannel channel, Bounds bounds, Listener listener)
+            throws IOException {
+        FramedTcp t = new FramedTcp(loop, channel, bounds);
+        t.listener = listener;
+        t.configure();
+        t.key = loop.register(channel, SelectionKey.OP_READ, t);
+        return t;
+    }
+
+    /** Starts a non-blocking connect. {@link Listener#connected()} or {@link Listener#closed} follows. */
+    public static FramedTcp connect(EventLoop loop, InetSocketAddress remote, Bounds bounds, Listener listener)
+            throws IOException {
+        SocketChannel channel = SocketChannel.open();
+        FramedTcp t = new FramedTcp(loop, channel, bounds);
+        t.listener = listener;
+        boolean ok = false;
+        try {
+            t.configure();
+            boolean now = channel.connect(remote);
+            t.key = loop.register(channel, now ? SelectionKey.OP_READ : SelectionKey.OP_CONNECT, t);
+            if (now) {
+                loop.execute(() -> {
+                    if (!t.closed) {
+                        t.listener.connected();
+                    }
+                });
+            }
+            ok = true;
+        } finally {
+            if (!ok) {
+                channel.close();
+            }
+        }
+        return t;
+    }
+
+    private void configure() throws IOException {
+        channel.configureBlocking(false);
+        channel.setOption(StandardSocketOptions.TCP_NODELAY, true);
+    }
+
+    public long lastReceivedNanos() {
+        return lastReceived;
+    }
+
+    public boolean isClosed() {
+        return closed;
+    }
+
+    public void send(Encapsulation message) {
+        if (closed) {
+            return;
+        }
+        byte[] octets = message.encode();
+        if (pendingOctets + octets.length > bounds.maxPendingSend()) {
+            close("send queue full");
+            return;
+        }
+        pendingOctets += octets.length;
+        pending.add(ByteBuffer.wrap(octets));
+        try {
+            flush();
+        } catch (IOException e) {
+            close("write failed: " + e.getMessage());
+        }
+    }
+
+    private void flush() throws IOException {
+        if (!channel.isConnected()) {
+            return;
+        }
+        ByteBuffer b;
+        while ((b = pending.peek()) != null) {
+            pendingOctets -= channel.write(b);
+            if (b.hasRemaining()) {
+                key.interestOps(SelectionKey.OP_READ | SelectionKey.OP_WRITE);
+                return;
+            }
+            pending.poll();
+        }
+        key.interestOps(SelectionKey.OP_READ);
+    }
+
+    @Override
+    public void ready(SelectionKey ready) throws IOException {
+        if (ready.isConnectable() && channel.finishConnect()) {
+            ready.interestOps(SelectionKey.OP_READ);
+            flush();
+            listener.connected();
+            return;
+        }
+        if (ready.isValid() && ready.isWritable()) {
+            flush();
+        }
+        if (ready.isValid() && ready.isReadable()) {
+            read();
+        }
+    }
+
+    private void read() throws IOException {
+        int n = channel.read(in);
+        if (n < 0) {
+            close("closed by peer");
+            return;
+        }
+        if (n > 0) {
+            lastReceived = System.nanoTime();
+            deliver();
+        }
+    }
+
+    private void deliver() {
+        in.flip();
+        while (!closed && in.remaining() >= Encapsulation.HEADER_OCTETS) {
+            int length = in.getShort(in.position() + 2) & 0xFFFF;
+            if (length > bounds.maxData()) {
+                close("message longer than the limit");
+                return;
+            }
+            int total = Encapsulation.HEADER_OCTETS + length;
+            if (in.remaining() < total) {
+                break;
+            }
+            byte[] one = new byte[total];
+            in.get(one);
+            stopPartialTimer();
+            try {
+                listener.message(Encapsulation.decode(one));
+            } catch (MalformedMessageException e) {
+                close("malformed message");
+            }
+        }
+        if (closed) {
+            return;
+        }
+        compact();
+    }
+
+    /** Keeps the started message and sizes the buffer for it. */
+    private void compact() {
+        int left = in.remaining();
+        int needed = left >= 4 ? Encapsulation.HEADER_OCTETS + (in.getShort(in.position() + 2) & 0xFFFF) : 0;
+        int size = Math.max(INITIAL_BUFFER, Math.max(needed, left));
+        if (size > in.capacity() || (in.capacity() > INITIAL_BUFFER && size == INITIAL_BUFFER)) {
+            byte[] rest = Arrays.copyOfRange(in.array(), in.position(), in.limit());
+            in = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN).put(rest);
+        } else {
+            in.compact();
+        }
+        if (left == 0) {
+            stopPartialTimer();
+        } else if (partialTimer == null) {
+            partialTimer = loop.schedule(bounds.partialTimeout(), () -> close("message not completed in time"));
+        }
+    }
+
+    private void stopPartialTimer() {
+        if (partialTimer != null) {
+            partialTimer.cancel();
+            partialTimer = null;
+        }
+    }
+
+    @Override
+    public void abort(String reason) {
+        close(reason);
+    }
+
+    public void close(String reason) {
+        if (closed) {
+            return;
+        }
+        closed = true;
+        stopPartialTimer();
+        pending.clear();
+        try {
+            channel.close();
+        } catch (IOException e) {
+            // Closing: nothing to do with the error.
+            pendingOctets = 0;
+        }
+        listener.closed(reason);
+    }
+}

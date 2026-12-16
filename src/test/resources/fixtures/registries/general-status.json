@@ -1,0 +1,164 @@
+{
+ "entries": [
+  {
+   "value": 0,
+   "name": "success"
+  },
+  {
+   "value": 1,
+   "name": "connection failure"
+  },
+  {
+   "value": 2,
+   "name": "resource unavailable"
+  },
+  {
+   "value": 3,
+   "name": "invalid parameter value"
+  },
+  {
+   "value": 4,
+   "name": "path segment error"
+  },
+  {
+   "value": 5,
+   "name": "path destination unknown"
+  },
+  {
+   "value": 6,
+   "name": "partial transfer"
+  },
+  {
+   "value": 7,
+   "name": "connection lost"
+  },
+  {
+   "value": 8,
+   "name": "service not supported"
+  },
+  {
+   "value": 9,
+   "name": "invalid attribute value"
+  },
+  {
+   "value": 10,
+   "name": "attribute list error"
+  },
+  {
+   "value": 11,
+   "name": "already in requested mode/state"
+  },
+  {
+   "value": 12,
+   "name": "object state conflict"
+  },
+  {
+   "value": 13,
+   "name": "object already exists"
+  },
+  {
+   "value": 14,
+   "name": "attribute not settable"
+  },
+  {
+   "value": 15,
+   "name": "privilege violation"
+  },
+  {
+   "value": 16,
+   "name": "device state conflict"
+  },
+  {
+   "value": 17,
+   "name": "reply data too large"
+  },
+  {
+   "value": 18,
+   "name": "fragmentation of a primitive value"
+  },
+  {
+   "value": 19,
+   "name": "not enough data"
+  },
+  {
+   "value": 20,
+   "name": "attribute not supported"
+  },
+  {
+   "value": 21,
+   "name": "too much data"
+  },
+  {
+   "value": 22,
+   "name": "object does not exist"
+  },
+  {
+   "value": 23,
+   "name": "service fragmentation sequence not in progress"
+  },
+  {
+   "value": 24,
+   "name": "no stored attribute data"
+  },
+  {
+   "value": 25,
+   "name": "store operation failure"
+  },
+  {
+   "value": 26,
+   "name": "routing failure, request packet too large"
+  },
+  {
+   "value": 27,
+   "name": "routing failure, response packet too large"
+  },
+  {
+   "value": 28,
+   "name": "missing attribute list entry data"
+  },
+  {
+   "value": 29,
+   "name": "invalid attribute value list"
+  },
+  {
+   "value": 30,
+   "name": "embedded service error"
+  },
+  {
+   "value": 31,
+   "name": "vendor specific error"
+  },
+  {
+   "value": 32,
+   "name": "invalid parameter"
+  },
+  {
+   "value": 33,
+   "name": "write-once value or medium already written"
+  },
+  {
+   "value": 34,
+   "name": "invalid reply received"
+  },
+  {
+   "value": 37,
+   "name": "key failure in path"
+  },
+  {
+   "value": 38,
+   "name": "path size invalid"
+  },
+  {
+   "value": 39,
+   "name": "unexpected attribute in list"
+  },
+  {
+   "value": 40,
+   "name": "invalid member ID"
+  },
+  {
+   "value": 41,
+   "name": "member not settable"
+  }
+ ]
+}

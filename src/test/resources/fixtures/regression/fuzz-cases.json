@@ -1,0 +1,78 @@
+{
+ "cases": [
+  {
+   "id": "FZ-01",
+   "category": "msp",
+   "fault_class": "FC-01",
+   "frames_hex": [
+    "6f0036008a000000000000006569706c6162000000000000000000000000020000000000b20026000a022002240103000800260018000e032001240130070e032001240130070e03200124013007"
+   ],
+   "expected": "The target answers an error (0x04 or 0x13/0x15) or closes the TCP connection. It keeps serving."
+  },
+  {
+   "id": "FZ-02",
+   "category": "msp",
+   "fault_class": "FC-01",
+   "frames_hex": [
+    "6f002c000e000000000000006569706c6162000000000000000000000000020000000000b2001c000a022002240102000600ffff0e032001240130070e03200124013007"
+   ],
+   "expected": "The target answers an error (0x04 or 0x13/0x15) or closes the TCP connection. It keeps serving."
+  },
+  {
+   "id": "FZ-03",
+   "category": "msp",
+   "fault_class": "FC-01",
+   "frames_hex": [
+    "6f00360006000000000000006569706c6162000000000000000000000000020000000000b20026000a0220022401030008002e0018000e038001240130070e03200124017f070e02200124013007"
+   ],
+   "expected": "The target answers an error (0x04 or 0x13/0x15) or closes the TCP connection. It keeps serving."
+  },
+  {
+   "id": "FZ-04",
+   "category": "fwdopen",
+   "fault_class": "FC-02",
+   "frames_hex": [
+    "6f004200d014729d000000006569706c6162000000000000000000000000020000000000b20032005402200624010a0e0100000000000000208effff0150494507000000ffffffff00400000000000400104200424012c022c00",
+    "6f004200d014729d000000006569706c6162000000000000000000000000020000000000b20032005402200624010a0e0100000000000000208effff0150494507000000ffffffff00400000000000400104200424012c022c00"
+   ],
+   "expected": "The target refuses with 0x01/0x0111 (RPI not supported) or grants a sane interval. It never creates a zero-period timer."
+  },
+  {
+   "id": "FZ-05",
+   "category": "fwdopen",
+   "fault_class": "FC-03",
+   "frames_hex": [
+    "6f004200fd9f0590000000006569706c6162000000000000000000000000020000000000b2003200540421000600250001000a0e00000000ffffffffc618ffff01504945080000008fb72c490040e80300000040030220022401",
+    "6f004200fd9f0590000000006569706c6162000000000000000000000000020000000000b2003200540421000600250001000a0e00000000ffffffffc618ffff01504945080000008fb72c490040e80300000040030220022401"
+   ],
+   "expected": "The target parses the segments (a 16-bit class and instance are valid) or answers 0x04/0x05. It keeps serving. Same class as W-16."
+  },
+  {
+   "id": "FZ-06",
+   "category": "fwdopen",
+   "fault_class": "FC-03",
+   "frames_hex": [
+    "6f0046001a75346a000000006569706c6162000000000000000000000000020000000000b2003600540421000600250001000a0e010000000100000084a2ffff0150494508000000e803000001201027000001200004200424002c642c96"
+   ],
+   "expected": "The target parses the segments (a 16-bit class and instance are valid) or answers 0x04/0x05. It keeps serving. Same class as W-16."
+  },
+  {
+   "id": "FZ-07",
+   "category": "fwdopen",
+   "fault_class": "FC-03",
+   "frames_hex": [
+    "6f004200b0a5c637000000006569706c6162000000000000000000000000020000000000b2003200540421000600250001000a0e000000000100000014b5ffff01504945ff000000e80300000100e80300000100030220042401"
+   ],
+   "expected": "The target parses the segments (a 16-bit class and instance are valid) or answers 0x04/0x05. It keeps serving. Same class as W-16."
+  },
+  {
+   "id": "FZ-08",
+   "category": "fwdopen",
+   "fault_class": "FC-03",
+   "frames_hex": [
+    "6f0046005e33be88000000006569706c6162000000000000000000000000020000000000b20036005b0421000600250001000a0effffffff010000001dd5ffff01504945000000000000000002000000e803000002000000000220022401"
+   ],
+   "expected": "The target parses the segments (a 16-bit class and instance are valid) or answers 0x04/0x05. It keeps serving. Same class as W-16."
+  }
+ ]
+}

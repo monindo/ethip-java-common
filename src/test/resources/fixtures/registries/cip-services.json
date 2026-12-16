@@ -1,0 +1,124 @@
+{
+ "entries": [
+  {
+   "value": 1,
+   "name": "Get_Attributes_All"
+  },
+  {
+   "value": 2,
+   "name": "Set_Attributes_All"
+  },
+  {
+   "value": 3,
+   "name": "Get_Attribute_List"
+  },
+  {
+   "value": 4,
+   "name": "Set_Attribute_List"
+  },
+  {
+   "value": 5,
+   "name": "Reset"
+  },
+  {
+   "value": 6,
+   "name": "Start"
+  },
+  {
+   "value": 7,
+   "name": "Stop"
+  },
+  {
+   "value": 8,
+   "name": "Create"
+  },
+  {
+   "value": 9,
+   "name": "Delete"
+  },
+  {
+   "value": 10,
+   "name": "Multiple_Service_Packet"
+  },
+  {
+   "value": 13,
+   "name": "Apply_Attributes"
+  },
+  {
+   "value": 14,
+   "name": "Get_Attribute_Single"
+  },
+  {
+   "value": 16,
+   "name": "Set_Attribute_Single"
+  },
+  {
+   "value": 17,
+   "name": "Find_Next_Object_Instance"
+  },
+  {
+   "value": 21,
+   "name": "Restore"
+  },
+  {
+   "value": 22,
+   "name": "Save"
+  },
+  {
+   "value": 23,
+   "name": "NOP"
+  },
+  {
+   "value": 24,
+   "name": "Get_Member"
+  },
+  {
+   "value": 25,
+   "name": "Set_Member"
+  },
+  {
+   "value": 26,
+   "name": "Insert_Member"
+  },
+  {
+   "value": 27,
+   "name": "Remove_Member"
+  },
+  {
+   "value": 28,
+   "name": "Group_Sync"
+  },
+  {
+   "value": 76,
+   "name": "Read_Tag (Logix)"
+  },
+  {
+   "value": 77,
+   "name": "Write_Tag (Logix)"
+  },
+  {
+   "value": 78,
+   "name": "Forward_Close / Read_Modify_Write"
+  },
+  {
+   "value": 82,
+   "name": "Unconnected_Send / Read_Tag_Fragmented"
+  },
+  {
+   "value": 83,
+   "name": "Write_Tag_Fragmented"
+  },
+  {
+   "value": 84,
+   "name": "Forward_Open"
+  },
+  {
+   "value": 85,
+   "name": "Get_Instance_Attribute_List (Logix)"
+  },
+  {
+   "value": 91,
+   "name": "Large_Forward_Open"
+  }
+ ]
+}

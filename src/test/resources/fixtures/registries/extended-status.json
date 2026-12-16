@@ -1,0 +1,128 @@
+{
+ "entries": [
+  {
+   "value": 256,
+   "name": "connection in use or duplicate Forward_Open"
+  },
+  {
+   "value": 259,
+   "name": "transport class and trigger combination not supported"
+  },
+  {
+   "value": 262,
+   "name": "ownership conflict"
+  },
+  {
+   "value": 263,
+   "name": "target connection not found"
+  },
+  {
+   "value": 264,
+   "name": "invalid network connection parameter"
+  },
+  {
+   "value": 265,
+   "name": "invalid connection size"
+  },
+  {
+   "value": 272,
+   "name": "target for connection not configured"
+  },
+  {
+   "value": 273,
+   "name": "RPI not supported"
+  },
+  {
+   "value": 274,
+   "name": "RPI value(s) not acceptable"
+  },
+  {
+   "value": 275,
+   "name": "out of connections"
+  },
+  {
+   "value": 276,
+   "name": "vendor id or product code mismatch"
+  },
+  {
+   "value": 277,
+   "name": "device type mismatch"
+  },
+  {
+   "value": 278,
+   "name": "revision mismatch"
+  },
+  {
+   "value": 279,
+   "name": "invalid produced or consumed application path"
+  },
+  {
+   "value": 280,
+   "name": "invalid or inconsistent configuration application path"
+  },
+  {
+   "value": 281,
+   "name": "non-listen-only connection not opened"
+  },
+  {
+   "value": 282,
+   "name": "target object out of connections"
+  },
+  {
+   "value": 283,
+   "name": "RPI is smaller than the production inhibit time"
+  },
+  {
+   "value": 295,
+   "name": "invalid O->T network connection size"
+  },
+  {
+   "value": 296,
+   "name": "invalid T->O network connection size"
+  },
+  {
+   "value": 297,
+   "name": "invalid configuration application path"
+  },
+  {
+   "value": 298,
+   "name": "invalid consuming application path"
+  },
+  {
+   "value": 299,
+   "name": "invalid producing application path"
+  },
+  {
+   "value": 303,
+   "name": "inconsistent consume data format"
+  },
+  {
+   "value": 515,
+   "name": "connection timed out"
+  },
+  {
+   "value": 516,
+   "name": "unconnected request timed out"
+  },
+  {
+   "value": 517,
+   "name": "parameter error in unconnected request"
+  },
+  {
+   "value": 785,
+   "name": "invalid port in the route"
+  },
+  {
+   "value": 786,
+   "name": "invalid link address in the route"
+  },
+  {
+   "value": 789,
+   "name": "invalid segment in the connection path"
+  },
+  {
+   "value": 796,
+   "name": "miscellaneous"
+  }
+ ]
+}
