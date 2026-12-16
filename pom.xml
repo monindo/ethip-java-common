@@ -4,11 +4,12 @@
 
     <groupId>com.monindo.protocol</groupId>
     <artifactId>ethip-common</artifactId>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
     <packaging>jar</packaging>
 
     <name>ethip-common</name>
     <description>The shared layer of a Java library for EtherNet/IP and CIP: CIP types, status codes, paths, tag names, transport and diagnostics.</description>
+    <url>https://github.com/monindo/ethip-java-common</url>
 
     <licenses>
         <license>
@@ -18,11 +19,19 @@
         </license>
     </licenses>
 
+    <developers>
+        <developer>
+            <name>Monindo</name>
+            <email>dev@monindo.com</email>
+            <organization>Monindo</organization>
+        </developer>
+    </developers>
+
     <scm>
         <connection>scm:git:https://github.com/monindo/ethip-java-common.git</connection>
         <developerConnection>scm:git:https://github.com/monindo/ethip-java-common.git</developerConnection>
         <url>https://github.com/monindo/ethip-java-common</url>
-        <tag>v0.1.0</tag>
+        <tag>v0.1.1</tag>
     </scm>
 
     <properties>
@@ -31,7 +40,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <!-- Reproducible builds: fixed entry timestamps in the JAR. -->
-        <project.build.outputTimestamp>2026-12-16T07:37:02Z</project.build.outputTimestamp>
+        <project.build.outputTimestamp>2026-12-16T19:21:40Z</project.build.outputTimestamp>
 
         <!-- Knowledge base, read only by the tests that check the repository against it (internal/ethip/building.md). -->
         <ethip.kb.dir>${project.basedir}/../ethip-specs/knowledge-base</ethip.kb.dir>
