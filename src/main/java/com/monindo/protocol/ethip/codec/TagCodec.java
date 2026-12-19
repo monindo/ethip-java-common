@@ -11,15 +11,25 @@ import java.util.List;
 /** The type field and the values of Logix tag services. */
 public final class TagCodec {
 
+    /** The service code of Read Tag. */
     public static final int READ = 0x4C;
+    /** The service code of Write Tag. */
     public static final int WRITE = 0x4D;
+    /** The service code of Read Modify Write Tag. */
     public static final int READ_MODIFY_WRITE = 0x4E;
+    /** The service code of Read Tag Fragmented. */
     public static final int READ_FRAGMENTED = 0x52;
+    /** The service code of Write Tag Fragmented. */
     public static final int WRITE_FRAGMENTED = 0x53;
+    /** The service code of Get Instance Attribute List, which lists the tags. */
     public static final int INSTANCE_LIST = 0x55;
+    /** The type code of a structure: a structure handle follows it. */
     public static final int STRUCTURE = 0x02A0;
+    /** The class of the Symbol object: one instance for each tag. */
     public static final int SYMBOL_CLASS = 0x6B;
+    /** The class of the Template object: one instance for each structure definition. */
     public static final int TEMPLATE_CLASS = 0x6C;
+    /** The class that holds the change counters of the controller. */
     public static final int CHANGE_CLASS = 0xAC;
 
     private TagCodec() {
@@ -33,18 +43,34 @@ public final class TagCodec {
      */
     public record Type(int code, int handle) {
 
+        /**
+         * {@return the type field of an elementary type}
+         *
+         * @param type the type
+         */
         public static Type of(CipType type) {
             return new Type(type.code(), 0);
         }
 
+        /**
+         * {@return the type field of a structure}
+         *
+         * @param handle the structure handle, 0 to 0xFFFF
+         */
         public static Type structure(int handle) {
             return new Type(STRUCTURE, handle);
         }
 
+        /** {@return {@code true} for a structure} */
         public boolean isStructure() {
             return code == STRUCTURE;
         }
 
+        /**
+         * Writes the type field: 2 octets, or 4 for a structure.
+         *
+         * @param w the writer
+         */
         public void write(Octets.Writer w) {
             w.u16(code);
             if (isStructure()) {
@@ -52,12 +78,24 @@ public final class TagCodec {
             }
         }
 
+        /**
+         * Reads a type field: 2 octets, or 4 for a structure.
+         *
+         * @param r the reader
+         * @return the type field
+         * @throws MalformedMessageException if octets are missing
+         */
         public static Type read(Octets.Reader r) {
             int code = r.u16();
             return code == STRUCTURE ? structure(r.u16()) : new Type(code, 0);
         }
     }
 
+    /**
+     * {@return the type field of a value, from its first element}
+     *
+     * @param value the value
+     */
     public static Type typeOf(TagValue value) {
         return switch (value.elements().get(0)) {
             case CipValue.Bool b -> Type.of(CipType.BOOL);
@@ -67,6 +105,12 @@ public final class TagCodec {
         };
     }
 
+    /**
+     * Encodes the elements of a value, in order: one octet for a BOOL, little-endian for the other types.
+     *
+     * @param value the value
+     * @return the octets
+     */
     public static CipData encodeValues(TagValue value) {
         Octets.Writer w = new Octets.Writer();
         for (CipValue v : value.elements()) {
@@ -92,7 +136,14 @@ public final class TagCodec {
         }
     }
 
-    /** Decodes the octets of a whole value. A structure stays one element. */
+    /**
+     * Decodes the octets of a whole value. A structure stays one element.
+     *
+     * @param type the type field
+     * @param data the octets of all the elements
+     * @return the value
+     * @throws MalformedMessageException if the type is not supported, or the length does not fit the type
+     */
     public static TagValue decodeValues(Type type, CipData data) {
         if (type.isStructure()) {
             return TagValue.of(new CipValue.Structure(type.handle(), data));

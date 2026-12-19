@@ -16,6 +16,7 @@ class DocsConsistencyTest {
             "CONTRIBUTING.md",
             "SECURITY.md",
             "docs/reference/types.md",
+            "docs/reference/anomaly-reports.md",
             "internal/README.md",
             "internal/compliance/IEC_62443_APPLICABILITY.md",
             "internal/compliance/IEC_62443_REQUIREMENTS_MAPPING.md",
@@ -72,8 +73,18 @@ class DocsConsistencyTest {
     }
 
     @Test
+    void changelogIsCurrent() throws IOException {
+        DocChecks.changelogIsCurrent();
+    }
+
+    @Test
     void securityStatusesAgreeAcrossDocuments() throws IOException {
         DocChecks.securityStatusesAgreeAcrossDocuments();
+    }
+
+    @Test
+    void javadocSnippetsAreTested() throws IOException {
+        DocChecks.javadocSnippetsAreTested();
     }
 
     @Test

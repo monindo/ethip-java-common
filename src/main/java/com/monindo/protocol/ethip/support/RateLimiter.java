@@ -17,12 +17,20 @@ public final class RateLimiter {
     private long windowStart;
     private int count;
 
+    /**
+     * A limiter.
+     *
+     * @param total  the most actions in one window
+     * @param perKey the most actions of one key in one window
+     */
     public RateLimiter(int total, int perKey) {
         this.total = total;
         this.perKey = perKey;
     }
 
     /**
+     * Counts one action, if the window allows it.
+     *
      * @param key      peer
      * @param nowNanos {@code System.nanoTime()}
      * @return whether one more action is allowed now

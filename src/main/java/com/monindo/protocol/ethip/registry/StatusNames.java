@@ -22,6 +22,7 @@ public final class StatusNames {
     private StatusNames() {
     }
 
+    /** {@return the names of the general status codes that have one, by code} */
     public static Map<Integer, String> general() {
         Map<Integer, String> m = new HashMap<>();
         for (int i = 0; i < GENERAL.length; i++) {
@@ -32,6 +33,11 @@ public final class StatusNames {
         return m;
     }
 
+    /**
+     * {@return the name of a general status code, or {@code "status "} and the number for an unknown code}
+     *
+     * @param code the general status code
+     */
     public static String general(int code) {
         String name = code >= 0 && code < GENERAL.length ? GENERAL[code] : null;
         return name != null ? name : "status " + code;

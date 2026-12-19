@@ -14,6 +14,12 @@ public final class SockaddrInfo {
     private SockaddrInfo() {
     }
 
+    /**
+     * Encodes a socket address.
+     *
+     * @param address the address; an IPv6 address is sent as 0.0.0.0
+     * @return the 16 octets
+     */
     public static CipData encode(InetSocketAddress address) {
         Octets.Writer w = new Octets.Writer();
         write(w, address);
@@ -26,6 +32,13 @@ public final class SockaddrInfo {
         w.u8(0).u8(FAMILY_INET).u8(address.getPort() >>> 8).u8(address.getPort()).bytes(ip4).zeros(8);
     }
 
+    /**
+     * Decodes a socket address. The family field is not checked.
+     *
+     * @param data the 16 octets
+     * @return the address
+     * @throws com.monindo.protocol.ethip.MalformedMessageException if the data is not 16 octets
+     */
     public static InetSocketAddress decode(CipData data) {
         Octets.Reader r = Octets.Reader.of(data);
         InetSocketAddress address = read(r);

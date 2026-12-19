@@ -2,11 +2,17 @@ package com.monindo.protocol.ethip.docs;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.monindo.protocol.ethip.CipPath;
 import com.monindo.protocol.ethip.kb.Kb;
 import java.io.IOException;
+import java.lang.module.ModuleDescriptor;
+import java.lang.module.ModuleFinder;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -19,8 +25,9 @@ import java.util.stream.Stream;
  * relative links in AGENTS.md, the docs and the internal documents resolve inside the repository, AGENTS.md commands
  * match the build, SEC statuses agree across documents, no document claims compliance or certification, and the public
  * documents (README.md and docs/) neither mention the knowledge base nor point into internal/, which is left out of
- * public releases. The Java examples of the public documents must be part of compiled test sources.
- * Each repository's DocsConsistencyTest calls them with its own document list.
+ * public releases. The Java examples of the public documents must be part of compiled test sources, and the code
+ * examples of the Javadoc are regions of tests. Each repository's DocsConsistencyTest calls them with its own document
+ * list.
  *
  * <p>In a public source release ({@link Kb#publicExport()}) the checks run on what the release contains: the
  * internal documents and AGENTS.md are absent, and the checks that need them are skipped.
@@ -91,6 +98,199 @@ public final class DocChecks {
 
     private static List<String> lines(String text) {
         return text.lines().map(String::strip).filter(l -> !l.isEmpty()).toList();
+    }
+
+    private static final Pattern SNIPPET_PATH = Pattern.compile(
+            "<additionalOption>--snippet-path</additionalOption>\\s*"
+                    + "<additionalOption>\\$\\{project\\.basedir}/([^<]+)</additionalOption>");
+    private static final Pattern ANY_SNIPPET = Pattern.compile("\\{@snippet\\b");
+    private static final Pattern EXTERNAL_SNIPPET = Pattern.compile(
+            "\\{@snippet\\s+(?:class=([\\w.]+)|file=([\\w./-]+))\\s+region=([\\w-]+)\\s*}");
+    private static final Pattern INLINE_SNIPPET = Pattern.compile("\\{@snippet\\s+id=([\\w-]+)\\s*:");
+    private static final Pattern REGION_START = Pattern.compile("//\\s*@start\\s+region=([\\w-]+)");
+
+    /**
+     * The code examples of the Javadoc are tests. The pom gives javadoc a {@code --snippet-path}; each external
+     * snippet ({@code class=} or {@code file=}, with a {@code region=}) names a file and a region that exist there.
+     * A region name starts once in its file, and a {@code @replace substring=} matches its line once: javadoc shows
+     * only the last region of a name, and replaces every match. The javadoc of JDK 21 fails on an external snippet in
+     * a module description, so a module description holds inline snippets instead: each one has an {@code id=}, and
+     * its code is the region of that name, line for line. No other form of snippet is allowed, because no test would
+     * run it.
+     */
+    public static void javadocSnippetsAreTested() throws IOException {
+        Path base = Kb.basedir();
+        Matcher option = SNIPPET_PATH.matcher(Files.readString(base.resolve("pom.xml"), StandardCharsets.UTF_8));
+        assertThat(option.find()).as("pom.xml gives javadoc a --snippet-path").isTrue();
+        Path snippets = base.resolve(option.group(1));
+        List<String> problems = new ArrayList<>(snippetFileMistakes(base, snippets));
+        List<Path> sources;
+        try (Stream<Path> s = Files.walk(base.resolve("src/main/java"))) {
+            sources = s.filter(p -> p.toString().endsWith(".java")).sorted().toList();
+        }
+        int found = 0;
+        for (Path source : sources) {
+            String text = Files.readString(source, StandardCharsets.UTF_8);
+            String name = base.relativize(source).toString();
+            int checked = 0;
+            Matcher external = EXTERNAL_SNIPPET.matcher(text);
+            while (external.find()) {
+                checked++;
+                if (source.endsWith("module-info.java")) {
+                    problems.add(name + ": javadoc fails on an external snippet in a module description; "
+                            + "use an inline snippet with id=" + external.group(3));
+                    continue;
+                }
+                String file = external.group(1) != null ? external.group(1).replace('.', '/') + ".java"
+                        : external.group(2);
+                Path target = snippets.resolve(file);
+                if (!Files.isRegularFile(target)) {
+                    problems.add(name + ": snippet file not found: " + base.relativize(target));
+                } else if (region(Files.readAllLines(target, StandardCharsets.UTF_8), external.group(3)) == null) {
+                    problems.add(name + ": region " + external.group(3) + " not found in " + file);
+                }
+            }
+            Matcher inline = INLINE_SNIPPET.matcher(text);
+            while (inline.find()) {
+                checked++;
+                List<String> expected = regionInFiles(snippets, inline.group(1));
+                if (expected == null) {
+                    problems.add(name + ": no tested region " + inline.group(1) + " in " + base.relativize(snippets));
+                } else if (!inlineBody(text, inline.end()).equals(expected)) {
+                    problems.add(name + ": inline snippet " + inline.group(1) + " differs from its tested region");
+                }
+            }
+            long all = ANY_SNIPPET.matcher(text).results().count();
+            if (all != checked) {
+                problems.add(name + ": " + (all - checked)
+                        + " snippet(s) with neither class=... region=... nor id=...");
+            }
+            found += checked;
+        }
+        assertThat(found).as("snippets in src/main/java").isPositive();
+        assertThat(problems).isEmpty();
+    }
+
+    /** Where the client and server repositories keep the element list of the ethip-common javadoc. */
+    public static final String COMMON_ELEMENT_LIST = "src/javadoc/links/ethip-common/element-list";
+
+    /**
+     * The javadoc of a library that uses ethip-common links to the published javadoc of ethip-common. Javadoc reads
+     * the packages of that javadoc from an element list in the repository, so the build needs no network. The pom
+     * names the directory of the list, and the list names the module and exactly the packages that ethip-common
+     * exports to everyone.
+     */
+    public static void javadocLinkToCommonIsCurrent() throws IOException, URISyntaxException {
+        Path base = Kb.basedir();
+        String pom = Files.readString(base.resolve("pom.xml"), StandardCharsets.UTF_8);
+        String directory = COMMON_ELEMENT_LIST.substring(0, COMMON_ELEMENT_LIST.lastIndexOf('/'));
+        assertThat(pom).as("pom.xml links the javadoc to ethip-common")
+                .contains("<location>${project.basedir}/" + directory + "</location>")
+                .contains("<url>https://javadoc.io/doc/com.monindo.protocol/ethip-common/${ethip-common.version}/"
+                        + "</url>");
+        Path jar = Path.of(CipPath.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        ModuleDescriptor common = ModuleFinder.of(jar).findAll().iterator().next().descriptor();
+        List<String> expected = new ArrayList<>(List.of("module:" + common.name()));
+        common.exports().stream().filter(e -> !e.isQualified()).map(ModuleDescriptor.Exports::source).sorted()
+                .forEach(expected::add);
+        assertThat(Files.readAllLines(base.resolve(COMMON_ELEMENT_LIST), StandardCharsets.UTF_8))
+                .as(COMMON_ELEMENT_LIST).isEqualTo(expected);
+    }
+
+    private static final Pattern REPLACE = Pattern.compile("//\\s*@replace\\s+substring=\"([^\"]+)\"");
+
+    /**
+     * The mistakes in the snippet files that javadoc does not report: a region name that starts more than once in a
+     * file (javadoc shows only the last region of a name), and a {@code @replace substring=} that does not match its
+     * line exactly once (javadoc replaces every match).
+     */
+    private static List<String> snippetFileMistakes(Path base, Path dir) throws IOException {
+        List<String> problems = new ArrayList<>();
+        if (!Files.isDirectory(dir)) {
+            return problems;
+        }
+        try (Stream<Path> s = Files.walk(dir)) {
+            for (Path file : s.filter(p -> p.toString().endsWith(".java")).sorted().toList()) {
+                java.util.Set<String> names = new java.util.HashSet<>();
+                Matcher start = REGION_START.matcher(Files.readString(file, StandardCharsets.UTF_8));
+                while (start.find()) {
+                    if (!names.add(start.group(1))) {
+                        problems.add(base.relativize(file) + ": region " + start.group(1)
+                                + " starts twice; javadoc shows only the last one");
+                    }
+                }
+                List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
+                for (int i = 0; i < lines.size(); i++) {
+                    Matcher replace = REPLACE.matcher(lines.get(i));
+                    if (!replace.find()) {
+                        continue;
+                    }
+                    // A markup comment that ends with a colon applies to the next line.
+                    String target = lines.get(i).stripTrailing().endsWith(":") && i + 1 < lines.size()
+                            ? lines.get(i + 1) : lines.get(i).substring(0, replace.start());
+                    int matches = target.split(Pattern.quote(replace.group(1)), -1).length - 1;
+                    if (matches != 1) {
+                        problems.add(base.relativize(file) + ":" + (i + 1) + ": @replace substring=\""
+                                + replace.group(1) + "\" matches " + matches + " times; javadoc replaces each one");
+                    }
+                }
+            }
+        }
+        return problems;
+    }
+
+    /** The lines of a region, without the common indentation; {@code null} if the region does not exist. */
+    private static List<String> region(List<String> lines, String name) {
+        List<String> code = null;
+        for (String line : lines) {
+            Matcher start = REGION_START.matcher(line);
+            if (code == null && start.find() && start.group(1).equals(name)) {
+                code = new ArrayList<>();
+            } else if (code != null && line.strip().matches("//\\s*@end.*")) {
+                return dedent(code);
+            } else if (code != null) {
+                code.add(line);
+            }
+        }
+        return null;
+    }
+
+    private static List<String> regionInFiles(Path dir, String name) throws IOException {
+        if (!Files.isDirectory(dir)) {
+            return null;
+        }
+        try (Stream<Path> s = Files.walk(dir)) {
+            for (Path file : s.filter(p -> p.toString().endsWith(".java")).sorted().toList()) {
+                List<String> code = region(Files.readAllLines(file, StandardCharsets.UTF_8), name);
+                if (code != null) {
+                    return code;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** The code of an inline snippet that starts at {@code from}: comment lines up to its closing brace. */
+    private static List<String> inlineBody(String text, int from) {
+        List<String> code = new ArrayList<>();
+        int depth = 0;
+        for (String line : text.substring(text.indexOf('\n', from) + 1).split("\n", -1)) {
+            String content = line.replaceFirst("^\\s*\\* ?", "");
+            for (char c : content.toCharArray()) {
+                depth += c == '{' ? 1 : c == '}' ? -1 : 0;
+            }
+            if (depth < 0) {
+                break;
+            }
+            code.add(content);
+        }
+        return dedent(code);
+    }
+
+    private static List<String> dedent(List<String> lines) {
+        int indent = lines.stream().filter(l -> !l.isBlank())
+                .mapToInt(l -> l.length() - l.stripLeading().length()).min().orElse(0);
+        return lines.stream().map(l -> l.isBlank() ? "" : l.substring(indent).stripTrailing()).toList();
     }
 
     /** The documents exist, are not trivial and are indexed by docs/README.md or internal/README.md. */
@@ -173,14 +373,14 @@ public final class DocChecks {
     }
 
     /**
-     * The public documents (README.md, CONTRIBUTING.md, SECURITY.md and every file under docs/) do not mention the
-     * knowledge base and do not link to or name anything under internal/, nor link to a file that .gitattributes marks
-     * {@code export-ignore}: none of these are in public releases.
+     * The public documents (README.md, CHANGELOG.md, CONTRIBUTING.md, SECURITY.md and every file under docs/) do not
+     * mention the knowledge base and do not link to or name anything under internal/, nor link to a file that
+     * .gitattributes marks {@code export-ignore}: none of these are in public releases.
      */
     public static void publicDocumentsStayPublic() throws IOException {
         Path base = Kb.basedir();
         List<Path> docs = new ArrayList<>(List.of(base.resolve("README.md")));
-        for (String root : List.of("CONTRIBUTING.md", "SECURITY.md")) {
+        for (String root : List.of("CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md")) {
             if (Files.isRegularFile(base.resolve(root))) {
                 docs.add(base.resolve(root));
             }
@@ -238,6 +438,73 @@ public final class DocChecks {
             }
         }
         return false;
+    }
+
+    /**
+     * CHANGELOG.md has one section for each released version, the most recent first: {@code ## X.Y.Z - YYYY-MM-DD}. A
+     * release version in pom.xml (no {@code -SNAPSHOT}) is the first section, so that the release build stops when the
+     * changelog of the version is missing. A snapshot version is not lower than the first section.
+     */
+    public static void changelogIsCurrent() throws IOException {
+        Path base = Kb.basedir();
+        Path file = base.resolve("CHANGELOG.md");
+        assertThat(file).as("CHANGELOG.md").isRegularFile();
+        List<String> problems = new ArrayList<>();
+        List<String> versions = new ArrayList<>();
+        String date = null;
+        for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+            if (!line.startsWith("## ")) {
+                continue;
+            }
+            Matcher m = CHANGELOG_SECTION.matcher(line);
+            if (!m.matches()) {
+                problems.add("a section is not \"## X.Y.Z - YYYY-MM-DD\": " + line);
+                continue;
+            }
+            try {
+                LocalDate.parse(m.group(2));
+            } catch (DateTimeParseException e) {
+                problems.add("not a date: " + line);
+            }
+            if (!versions.isEmpty() && compareVersions(m.group(1), versions.get(versions.size() - 1)) >= 0) {
+                problems.add("not lower than the version above it: " + line);
+            }
+            if (date != null && m.group(2).compareTo(date) > 0) {
+                problems.add("later than the date above it: " + line);
+            }
+            versions.add(m.group(1));
+            date = m.group(2);
+        }
+        Matcher pom = PROJECT_VERSION.matcher(Files.readString(base.resolve("pom.xml"), StandardCharsets.UTF_8));
+        if (versions.isEmpty()) {
+            problems.add("CHANGELOG.md has no version section");
+        } else if (!pom.find()) {
+            problems.add("pom.xml has no project version");
+        } else if (pom.group(2) == null && !pom.group(1).equals(versions.get(0))) {
+            problems.add("the release version " + pom.group(1) + " is not the first section of CHANGELOG.md");
+        } else if (pom.group(2) != null && compareVersions(pom.group(1), versions.get(0)) < 0) {
+            problems.add("the version " + pom.group(1) + "-SNAPSHOT is lower than " + versions.get(0)
+                    + ", the first section of CHANGELOG.md");
+        }
+        assertThat(problems).isEmpty();
+    }
+
+    private static final Pattern CHANGELOG_SECTION =
+            Pattern.compile("## (\\d+\\.\\d+\\.\\d+) - (\\d{4}-\\d{2}-\\d{2})");
+    /** The version of the project: the first one at the indentation of a child of {@code <project>}. */
+    private static final Pattern PROJECT_VERSION =
+            Pattern.compile("(?m)^    <version>(\\d+\\.\\d+\\.\\d+)(-SNAPSHOT)?</version>");
+
+    private static int compareVersions(String a, String b) {
+        String[] x = a.split("\\.");
+        String[] y = b.split("\\.");
+        for (int i = 0; i < 3; i++) {
+            int c = Integer.compare(Integer.parseInt(x[i]), Integer.parseInt(y[i]));
+            if (c != 0) {
+                return c;
+            }
+        }
+        return 0;
     }
 
     private static List<Path> markdown(Path dir) throws IOException {

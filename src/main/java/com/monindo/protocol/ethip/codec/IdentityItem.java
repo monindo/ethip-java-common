@@ -7,8 +7,11 @@ import java.net.InetSocketAddress;
 /** The ListIdentity item and the ListServices item. */
 public final class IdentityItem {
 
+    /** The encapsulation protocol version in the items. */
     public static final int PROTOCOL_VERSION = 1;
+    /** Capability flag: CIP encapsulation over TCP. */
     public static final int CAPABILITY_CIP_TCP = 0x0020;
+    /** Capability flag: class 0 and class 1 connections over UDP. */
     public static final int CAPABILITY_CIP_UDP = 0x0100;
 
     private IdentityItem() {
@@ -23,6 +26,13 @@ public final class IdentityItem {
     public record Decoded(InetSocketAddress address, DeviceIdentity identity) {
     }
 
+    /**
+     * Encodes a ListIdentity item.
+     *
+     * @param address the socket address to announce; an IPv6 address is sent as 0.0.0.0
+     * @param id      the identity of the device
+     * @return the item data
+     */
     public static CipData encode(InetSocketAddress address, DeviceIdentity id) {
         Octets.Writer w = new Octets.Writer().u16(PROTOCOL_VERSION);
         SockaddrInfo.write(w, address);
@@ -32,6 +42,14 @@ public final class IdentityItem {
         return w.toData();
     }
 
+    /**
+     * Decodes a ListIdentity item. Octets after the state are ignored.
+     *
+     * @param item the item data
+     * @return the address and the identity
+     * @throws com.monindo.protocol.ethip.MalformedMessageException if octets are missing
+     * @throws IllegalArgumentException if a value is out of the range of {@link DeviceIdentity}
+     */
     public static Decoded decode(CipData item) {
         Octets.Reader r = Octets.Reader.of(item);
         r.u16();
@@ -53,6 +71,7 @@ public final class IdentityItem {
      * The ListServices item that announces CIP encapsulation over TCP.
      *
      * @param class1 also announce class 0/1 connections over UDP
+     * @return the item data
      */
     public static CipData services(boolean class1) {
         return new Octets.Writer().u16(PROTOCOL_VERSION)

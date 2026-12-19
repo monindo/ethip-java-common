@@ -22,7 +22,15 @@ public final class Cycle {
         this.next = System.nanoTime();
     }
 
-    /** Runs the task soon, then once per period. */
+    /**
+     * Runs the task soon, then once per period.
+     *
+     * @param loop   the loop that runs the task
+     * @param period the period, more than zero
+     * @param task   the task; an exception from it does not end the cycle
+     * @return the cycle, to cancel it
+     * @throws IllegalArgumentException if the period is zero or negative
+     */
     public static Cycle start(EventLoop loop, Duration period, Runnable task) {
         if (period.isZero() || period.isNegative()) {
             throw new IllegalArgumentException("period must be positive");
@@ -45,6 +53,7 @@ public final class Cycle {
         }
     }
 
+    /** Stops the cycle. The task does not run again. */
     public void cancel() {
         cancelled = true;
         timer.cancel();

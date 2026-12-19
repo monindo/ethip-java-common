@@ -27,6 +27,10 @@ Open an issue in the GitHub repository. For a bug, give:
 3. The device or software at the other end, and a packet capture if you have one. Remove site data, such as
    addresses and tag names.
 
+When the other end does not follow the protocol, turn on `anomalyReports(true)` and use the issue form "Protocol
+anomaly". The library writes a line that holds the message, with site data removed. Read
+the guide "Report a protocol anomaly" of ethip-java-client or ethip-java-server.
+
 For a vulnerability, do not open an issue. Read [SECURITY.md](SECURITY.md).
 
 ## Code contributions

@@ -1,5 +1,9 @@
 # ethip-java-common
 
+[![Maven Central](https://img.shields.io/maven-central/v/com.monindo.protocol/ethip-common?label=Maven%20Central)](https://central.sonatype.com/artifact/com.monindo.protocol/ethip-common)
+[![Licence](https://img.shields.io/github/license/monindo/ethip-java-common)](LICENSE)
+[![Java 21](https://img.shields.io/badge/Java-21%2B-orange)](https://openjdk.org/projects/jdk/21/)
+
 The shared layer of the EtherNet/IP and CIP libraries: CIP types, status codes, paths, tag names, transport and
 diagnostics. It is part of the [Monindo protocol libraries](#monindo-protocol-libraries).
 
@@ -38,6 +42,7 @@ Add the client or the server, not this library:
 | Make your application a device | [ethip-java-server](https://github.com/monindo/ethip-java-server) |
 | Look up the shared types | [Types](docs/reference/types.md) |
 | See every page | [Documentation](docs/README.md) |
+| See what changed in each version | [Changelog](CHANGELOG.md) |
 
 ## Tested with
 

@@ -24,9 +24,19 @@ public final class EventLoop implements AutoCloseable {
 
     /** Handles the ready events of one channel. */
     public interface Handler {
+        /**
+         * The channel is ready for the operations of its key.
+         *
+         * @param key the key of the channel
+         * @throws IOException if an operation fails; the loop then calls {@link #abort(String)}
+         */
         void ready(SelectionKey key) throws IOException;
 
-        /** Closes the channel after a failure or when the loop ends. */
+        /**
+         * Closes the channel after a failure or when the loop ends.
+         *
+         * @param reason why the channel closes, for diagnostics
+         */
         void abort(String reason);
     }
 
@@ -83,12 +93,21 @@ public final class EventLoop implements AutoCloseable {
         this.thread = Thread.ofPlatform().name(name).daemon(true).unstarted(this::run);
     }
 
+    /**
+     * Starts a loop on a new daemon thread.
+     *
+     * @param name        the name of the thread
+     * @param diagnostics where the loop reports a failed task or handler
+     * @return the loop
+     * @throws java.io.UncheckedIOException if the selector cannot be opened
+     */
     public static EventLoop start(String name, Diagnostics diagnostics) {
         EventLoop loop = new EventLoop(name, diagnostics);
         loop.thread.start();
         return loop;
     }
 
+    /** {@return {@code true} if the current thread is the thread of this loop} */
     public boolean inLoop() {
         return Thread.currentThread() == thread;
     }
@@ -97,6 +116,7 @@ public final class EventLoop implements AutoCloseable {
      * Runs a task on the loop thread.
      *
      * @throws RejectedExecutionException when the loop is closed
+     * @param task the task
      */
     public void execute(Runnable task) {
         if (closing) {
@@ -110,14 +130,28 @@ public final class EventLoop implements AutoCloseable {
         }
     }
 
-    /** Loop thread only. */
+    /**
+     * Loop thread only.
+     *
+     * @param delay the time before the task runs
+     * @param task  the task
+     * @return the timer, to cancel it
+     */
     public Timer schedule(Duration delay, Runnable task) {
         Timer t = new Timer(System.nanoTime() + delay.toNanos(), timerOrder++, task);
         timers.add(t);
         return t;
     }
 
-    /** Loop thread only. */
+    /**
+     * Loop thread only.
+     *
+     * @param channel the channel, in non-blocking mode
+     * @param ops     the operations to select, as in {@link SelectionKey}
+     * @param handler the handler of the ready events
+     * @return the key
+     * @throws ClosedChannelException if the channel is closed
+     */
     public SelectionKey register(SelectableChannel channel, int ops, Handler handler) throws ClosedChannelException {
         return channel.register(selector, ops, handler);
     }

@@ -3,7 +3,15 @@ package com.monindo.protocol.ethip;
 import java.util.Arrays;
 import java.util.HexFormat;
 
-/** An immutable run of octets: request data, reply data or an attribute value. */
+/**
+ * An immutable run of octets: the data of a request or a reply, or the value of an attribute. The octets are in the
+ * order of the network. CIP numbers are little-endian: {@link #unsigned(int, int)} reads them.
+ *
+ * <p>{@link #of(byte[])} and {@link #bytes()} copy the array, so no caller can change the octets of an instance.
+ * {@link #toString()} gives the length only, never the octets, so that a log does not hold data from a peer. Use
+ * {@link #hex()} when you want to see the octets.
+ * {@snippet class=JavadocSnippetsTest region=values}
+ */
 public final class CipData {
 
     private static final CipData EMPTY = new CipData(new byte[0]);
@@ -15,9 +23,9 @@ public final class CipData {
     }
 
     /**
-     * Copies octets.
+     * Returns data that holds a copy of the octets. A later change of the array does not change the data.
      *
-     * @param octets the source, copied
+     * @param octets the octets, copied
      * @return the data
      */
     public static CipData of(byte[] octets) {
@@ -52,12 +60,14 @@ public final class CipData {
     }
 
     /**
-     * Reads a little-endian unsigned number.
+     * Reads an unsigned little-endian number: the octet at {@code offset} is the least significant one. Use it to
+     * read the fields of a reply.
      *
-     * @param offset first octet
-     * @param size   1 to 4 octets
-     * @return the value
-     * @throws MalformedMessageException if the data is too short
+     * @param offset index of the first octet, from 0
+     * @param size   number of octets, 1 to 4
+     * @return the value, 0 to 0xFFFF_FFFF
+     * @throws MalformedMessageException if the value does not lie fully inside the data, or if {@code size} is not
+     *                                   1 to 4. A reply that is too short causes this failure.
      */
     public long unsigned(int offset, int size) {
         if (offset < 0 || size < 1 || size > 4 || offset > octets.length - size) {
@@ -79,16 +89,32 @@ public final class CipData {
         return HexFormat.of().formatHex(octets);
     }
 
+    /**
+     * Compares the octets.
+     *
+     * @param other the object to compare
+     * @return {@code true} if {@code other} is a {@code CipData} with the same octets in the same order
+     */
     @Override
     public boolean equals(Object other) {
         return other instanceof CipData d && Arrays.equals(octets, d.octets);
     }
 
+    /**
+     * Returns a hash code of the octets.
+     *
+     * @return the hash code
+     */
     @Override
     public int hashCode() {
         return Arrays.hashCode(octets);
     }
 
+    /**
+     * Returns the length, for example {@code CipData[4 octets]}. The text never holds the octets.
+     *
+     * @return the text
+     */
     @Override
     public String toString() {
         return "CipData[" + octets.length + " octets]";

@@ -26,9 +26,18 @@ public final class FramedTcp implements EventLoop.Handler {
         default void connected() {
         }
 
+        /**
+         * One complete message arrived.
+         *
+         * @param message the message
+         */
         void message(Encapsulation message);
 
-        /** Called once. */
+        /**
+         * Called once.
+         *
+         * @param reason why the connection closed, for diagnostics
+         */
         void closed(String reason);
     }
 
@@ -60,7 +69,16 @@ public final class FramedTcp implements EventLoop.Handler {
         this.bounds = bounds;
     }
 
-    /** Takes a connected channel. */
+    /**
+     * Takes a connected channel.
+     *
+     * @param loop     the loop that owns the channel
+     * @param channel  the channel, connected
+     * @param bounds   the bounds of the connection
+     * @param listener the receiver of the messages
+     * @return the connection, registered for reading
+     * @throws IOException if the channel cannot be configured or registered
+     */
     public static FramedTcp accepted(EventLoop loop, SocketChannel channel, Bounds bounds, Listener listener)
             throws IOException {
         FramedTcp t = new FramedTcp(loop, channel, bounds);
@@ -70,7 +88,16 @@ public final class FramedTcp implements EventLoop.Handler {
         return t;
     }
 
-    /** Starts a non-blocking connect. {@link Listener#connected()} or {@link Listener#closed} follows. */
+    /**
+     * Starts a non-blocking connect. {@link Listener#connected()} or {@link Listener#closed} follows.
+     *
+     * @param loop     the loop that owns the channel
+     * @param remote   the address of the peer
+     * @param bounds   the bounds of the connection
+     * @param listener the receiver of the messages
+     * @return the connection
+     * @throws IOException if the channel cannot be opened, configured or registered, or the connect fails at once
+     */
     public static FramedTcp connect(EventLoop loop, InetSocketAddress remote, Bounds bounds, Listener listener)
             throws IOException {
         SocketChannel channel = SocketChannel.open();
@@ -102,14 +129,22 @@ public final class FramedTcp implements EventLoop.Handler {
         channel.setOption(StandardSocketOptions.TCP_NODELAY, true);
     }
 
+    /** {@return the {@link System#nanoTime()} of the last octets received, or of the creation} */
     public long lastReceivedNanos() {
         return lastReceived;
     }
 
+    /** {@return {@code true} after {@link #close(String)}} */
     public boolean isClosed() {
         return closed;
     }
 
+    /**
+     * Sends a message, or queues it while the socket is full. The connection closes when the queue would hold more than
+     * {@link Bounds#maxPendingSend()} octets, or a write fails. Does nothing on a closed connection.
+     *
+     * @param message the message
+     */
     public void send(Encapsulation message) {
         if (closed) {
             return;
@@ -229,6 +264,12 @@ public final class FramedTcp implements EventLoop.Handler {
         close(reason);
     }
 
+    /**
+     * Closes the connection, drops the queued messages and calls {@link Listener#closed(String)}. A second call does
+     * nothing.
+     *
+     * @param reason why the connection closes, for diagnostics
+     */
     public void close(String reason) {
         if (closed) {
             return;

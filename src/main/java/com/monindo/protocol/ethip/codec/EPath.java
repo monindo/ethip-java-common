@@ -18,6 +18,13 @@ public final class EPath {
     private EPath() {
     }
 
+    /**
+     * Encodes a path, with a pad octet where a segment needs one.
+     *
+     * @param path the path
+     * @return the octets, an even number
+     * @throws IllegalArgumentException if the octets are more than {@link #MAX_OCTETS}
+     */
     public static byte[] encode(CipPath path) {
         Octets.Writer w = new Octets.Writer();
         for (CipPath.Segment s : path.segments()) {
@@ -66,6 +73,14 @@ public final class EPath {
         w.zeros((w.size() - start) % 2);
     }
 
+    /**
+     * Decodes a padded path.
+     *
+     * @param octets the octets of the path
+     * @return the path
+     * @throws MalformedMessageException if a segment is unknown, not valid or truncated, or there are more than 64
+     *                                   segments
+     */
     public static CipPath decode(byte[] octets) {
         Octets.Reader r = new Octets.Reader(octets);
         List<CipPath.Segment> out = new ArrayList<>();

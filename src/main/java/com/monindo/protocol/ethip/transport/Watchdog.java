@@ -24,6 +24,9 @@ public final class Watchdog {
      *
      * @param first   time to the first kick
      * @param timeout longest silence after a kick
+     * @param loop    the loop that runs the check
+     * @param expired the action, run once on the loop thread
+     * @return the watchdog
      */
     public static Watchdog start(EventLoop loop, Duration first, Duration timeout, Runnable expired) {
         Watchdog w = new Watchdog(loop, timeout, expired);
@@ -32,6 +35,7 @@ public final class Watchdog {
         return w;
     }
 
+    /** Moves the deadline to the timeout from now. Does nothing after expiry or {@link #cancel()}. */
     public void kick() {
         long now = System.nanoTime();
         deadline = now + timeoutNanos;
@@ -57,6 +61,7 @@ public final class Watchdog {
         }
     }
 
+    /** Stops the watch. The action does not run. */
     public void cancel() {
         done = true;
         timer.cancel();

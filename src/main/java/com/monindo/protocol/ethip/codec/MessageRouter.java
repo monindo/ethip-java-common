@@ -9,6 +9,7 @@ import java.util.List;
 /** Message Router request and reply. */
 public final class MessageRouter {
 
+    /** The bit that a reply adds to the service code of its request. */
     public static final int REPLY_BIT = 0x80;
 
     private MessageRouter() {
@@ -34,11 +35,28 @@ public final class MessageRouter {
     public record Reply(int service, CipStatus status, CipData data) {
     }
 
+    /**
+     * Encodes a request: the service code, the path size in words, the padded path and the data.
+     *
+     * @param service the service code, 0 to 0x7F
+     * @param path    the path
+     * @param data    the request data
+     * @return the octets
+     * @throws IllegalArgumentException if the encoded path is longer than {@link EPath#MAX_OCTETS}
+     */
     public static CipData request(int service, CipPath path, CipData data) {
         byte[] p = EPath.encode(path);
         return new Octets.Writer().u8(service).u8(p.length / 2).bytes(p).data(data).toData();
     }
 
+    /**
+     * Decodes a request. It does not decode the path.
+     *
+     * @param octets the request
+     * @return the request
+     * @throws com.monindo.protocol.ethip.MalformedMessageException if the octets are shorter than the header and
+     *                                                              the path
+     */
     public static Request parseRequest(CipData octets) {
         Octets.Reader r = Octets.Reader.of(octets);
         int service = r.u8();
@@ -46,6 +64,12 @@ public final class MessageRouter {
         return new Request(service, path, r.rest());
     }
 
+    /**
+     * Encodes a reply: the service code with {@link #REPLY_BIT}, the status and the data.
+     *
+     * @param reply the reply
+     * @return the octets
+     */
     public static CipData reply(Reply reply) {
         List<Integer> extended = reply.status().extended();
         Octets.Writer w = new Octets.Writer().u8(reply.service() | REPLY_BIT).u8(0).u8(reply.status().general())
@@ -54,6 +78,14 @@ public final class MessageRouter {
         return w.data(reply.data()).toData();
     }
 
+    /**
+     * Decodes a reply. The service code must have the reply bit.
+     *
+     * @param octets the reply
+     * @return the reply
+     * @throws com.monindo.protocol.ethip.MalformedMessageException if the reply bit is missing, or the octets are
+     *                                                              shorter than the status
+     */
     public static Reply parseReply(CipData octets) {
         return parseReply(octets, true);
     }

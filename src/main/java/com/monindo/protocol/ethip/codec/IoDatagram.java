@@ -18,6 +18,7 @@ public record IoDatagram(long connectionId, long sequence, int cipSequence, CipD
     /** Octets of the run/idle header. */
     public static final int RUN_IDLE_OCTETS = 4;
 
+    /** {@return the octets of the datagram} */
     public byte[] encode() {
         return Cpf.encode(List.of(
                 new Cpf.Item(Cpf.SEQUENCED_ADDRESS, new Octets.Writer().u32(connectionId).u32(sequence).toData()),
@@ -25,6 +26,13 @@ public record IoDatagram(long connectionId, long sequence, int cipSequence, CipD
                 .bytes();
     }
 
+    /**
+     * Decodes a datagram.
+     *
+     * @param octets the octets of the datagram
+     * @return the datagram
+     * @throws MalformedMessageException if the octets are not a Sequenced Address item and a Connected Data item
+     */
     public static IoDatagram decode(byte[] octets) {
         List<Cpf.Item> items = Cpf.decode(new Octets.Reader(octets));
         if (items.size() != 2 || items.get(0).type() != Cpf.SEQUENCED_ADDRESS || items.get(0).data().length() != 8
@@ -36,7 +44,13 @@ public record IoDatagram(long connectionId, long sequence, int cipSequence, CipD
         return new IoDatagram(address.u32(), address.u32(), data.u16(), data.rest());
     }
 
-    /** Whether a 32-bit sequence number comes after another one, across the wrap. */
+    /**
+     * Whether a 32-bit sequence number comes after another one, across the wrap.
+     *
+     * @param sequence the sequence number received
+     * @param previous the last sequence number accepted
+     * @return {@code true} if {@code sequence} is newer, by less than 2<sup>31</sup>
+     */
     public static boolean isAfter(long sequence, long previous) {
         return (int) (sequence - previous) > 0;
     }

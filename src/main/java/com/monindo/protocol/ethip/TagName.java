@@ -5,10 +5,24 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * The name of a controller tag, with array indices and structure members, for example {@code Fans[1].Speed} or
- * {@code Program:Main.Count}.
+ * The name of a controller tag, with its array indices and structure members, for example {@code Counter},
+ * {@code Fans[1].Speed}, {@code Grid[2,3]} or {@code Program:Main.Count}.
  *
- * @param value the text
+ * <p>The syntax:
+ * <ul>
+ * <li>Dots separate the parts of the name: the tag, then its structure members.</li>
+ * <li>A part is a name of 1 to 40 ASCII letters, digits and underscores. It does not start with a digit.</li>
+ * <li>A part can end with 1 to 3 indices in brackets, separated by commas, for example {@code Grid[2,3]}. An index
+ *     is a decimal number.</li>
+ * <li>A program tag starts with the program: {@code Program:Main.Count} is the tag {@code Count} of the program
+ *     {@code Main}.</li>
+ * <li>A name has at most 16 parts and 512 characters.</li>
+ * </ul>
+ *
+ * <p>The constructor checks the syntax only. The controller tells whether the tag exists.
+ * {@snippet class=JavadocSnippetsTest region=addresses}
+ *
+ * @param value the text of the name
  */
 public record TagName(String value) {
 
@@ -16,16 +30,23 @@ public record TagName(String value) {
     private static final int MAX_DIMENSIONS = 3;
     private static final int MAX_PARTS = 16;
 
-    /** Checks the syntax. */
+    /**
+     * Checks the syntax.
+     *
+     * @throws IllegalArgumentException if {@code value} does not follow the syntax of a tag name
+     * @throws NullPointerException     if {@code value} is {@code null}
+     */
     public TagName {
         Objects.requireNonNull(value, "value");
         parse(value);
     }
 
     /**
-     * Returns the path of the tag: one symbol segment for each name part and one member segment for each index.
+     * Returns the path of the tag: one {@link CipPath.Symbol} segment for each part and one
+     * {@link CipPath.LogicalType#MEMBER} segment for each index. For example, {@code Program:Main.Fans[2].Speed}
+     * gives four segments: {@code Program:Main}, {@code Fans}, member 2 and {@code Speed}.
      *
-     * @return the segments
+     * @return the segments, in order
      */
     public List<CipPath.Segment> segments() {
         return parse(value);
@@ -75,6 +96,11 @@ public record TagName(String value) {
         return s.chars().allMatch(c -> c == '_' || c < 0x80 && Character.isLetterOrDigit(c));
     }
 
+    /**
+     * Returns the name as it was given.
+     *
+     * @return the text of the name
+     */
     @Override
     public String toString() {
         return value;

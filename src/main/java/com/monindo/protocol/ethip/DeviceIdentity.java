@@ -3,22 +3,35 @@ package com.monindo.protocol.ethip;
 import java.util.Objects;
 
 /**
- * The identity of a device, as in its Identity object and its ListIdentity reply. Text from a peer is untrusted.
+ * The identity of a device: the values of its Identity object, which its ListIdentity reply also carries.
  *
- * @param vendorId      vendor id
- * @param deviceType    device type
- * @param productCode   product code
- * @param revisionMajor major revision
- * @param revisionMinor minor revision
- * @param status        status word
- * @param serialNumber  serial number
- * @param productName   product name, up to 255 characters
- * @param state         state octet
+ * <p>The client gets an identity from a device, so every field is what the device claims. EtherNet/IP does not
+ * authenticate it. Do not trust the product name more than other text from the network. The server announces the
+ * identity that the application gives it.
+ *
+ * <p>Vendor ids are assigned by ODVA. Device type and product code numbers come from the vendor's catalog.
+ *
+ * @param vendorId      vendor id, 0 to 0xFFFF
+ * @param deviceType    device type, 0 to 0xFFFF; for example 0x0E is a programmable logic controller
+ * @param productCode   product code of the vendor, 0 to 0xFFFF
+ * @param revisionMajor major revision, 0 to 0xFF
+ * @param revisionMinor minor revision, 0 to 0xFF
+ * @param status        status word of the Identity object, 0 to 0xFFFF
+ * @param serialNumber  serial number, 0 to 0xFFFF_FFFF
+ * @param productName   product name, up to 255 Latin-1 characters
+ * @param state         state of the device, 0 to 0xFF
+ * @see CipPath.ElectronicKey#of(DeviceIdentity)
  */
 public record DeviceIdentity(int vendorId, int deviceType, int productCode, int revisionMajor, int revisionMinor,
         int status, long serialNumber, String productName, int state) {
 
-    /** Checks the ranges. */
+    /**
+     * Checks the ranges.
+     *
+     * @throws IllegalArgumentException if a value is outside the range of its field, or if {@code productName} is
+     *                                  longer than 255 characters or holds a character that is not Latin-1
+     * @throws NullPointerException     if {@code productName} is {@code null}
+     */
     public DeviceIdentity {
         Objects.requireNonNull(productName, "productName");
         word(vendorId, "vendorId");
