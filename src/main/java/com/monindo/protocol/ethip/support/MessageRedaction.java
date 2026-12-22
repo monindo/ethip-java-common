@@ -143,6 +143,14 @@ public final class MessageRedaction {
     private static final int TEMPLATE_CLASS = 0x6C;
     private static final int CHANGE_CLASS = 0xAC;
     private static final int STRUCTURE = 0x02A0;
+    /** Octets of a request before the connection path size: Forward_Open, Large_Forward_Open, Forward_Close. */
+    private static final int FORWARD_OPEN_HEAD = 35;
+    private static final int LARGE_FORWARD_OPEN_HEAD = 39;
+    private static final int FORWARD_CLOSE_HEAD = 10;
+    /** Octets at the start of a reply that name the connection and hold no application data. */
+    private static final int OPENED_HEAD = 26;
+    private static final int REFUSED_OPEN_HEAD = 10;
+    private static final int FORWARD_CLOSED_HEAD = 10;
 
     private final Pseudonyms pseudonyms;
     private final byte[] b;
@@ -366,9 +374,9 @@ public final class MessageRedaction {
         if (cm && service == 0x52) {
             unconnectedSend(d, e, depth);
         } else if (cm && (service == 0x54 || service == 0x5B)) {
-            pathAt(d + (service == 0x5B ? 39 : 35), e, 1);
+            pathAt(d + (service == 0x5B ? LARGE_FORWARD_OPEN_HEAD : FORWARD_OPEN_HEAD), e, 1);
         } else if (cm && service == 0x4E) {
-            pathAt(d + 10, e, 2);
+            pathAt(d + FORWARD_CLOSE_HEAD, e, 2);
         } else if (service == 0x0A && path.classId() == MESSAGE_ROUTER) {
             multiple(d, e, depth, false);
         } else if (service == 0x4B && path.classId() == PCCC_OBJECT) {
@@ -404,8 +412,8 @@ public final class MessageRedaction {
                 // Otherwise a routing failure: the size of the path that remains.
             }
             case 0x55 -> instances(d, e);
-            case 0x54, 0x5B -> blank(d + (general == 0 ? 26 : 10), e, SERVICE_DATA);
-            case 0x4E -> blank(d + 10, e, SERVICE_DATA);
+            case 0x54, 0x5B -> blank(d + (general == 0 ? OPENED_HEAD : REFUSED_OPEN_HEAD), e, SERVICE_DATA);
+            case 0x4E -> blank(d + FORWARD_CLOSED_HEAD, e, SERVICE_DATA);
             case 0x4B -> pcccReply(d, e);
             case 0x03 -> blank(d + 2, e, SERVICE_DATA);
             default -> blank(d, e, SERVICE_DATA);

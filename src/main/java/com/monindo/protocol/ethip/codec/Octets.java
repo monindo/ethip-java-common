@@ -148,20 +148,6 @@ public final class Octets {
         }
 
         /**
-         * A reader over the next {@code n} octets, which this reader skips.
-         *
-         * @param n the number of octets
-         * @return the new reader
-         * @throws MalformedMessageException if {@code n} is negative or more than the octets that remain
-         */
-        public Reader slice(int n) {
-            require(n);
-            Reader r = new Reader(data, pos, pos + n);
-            pos += n;
-            return r;
-        }
-
-        /**
          * Reads a text of ISO 8859-1 characters, one octet each.
          *
          * @param n the number of octets

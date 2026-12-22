@@ -18,6 +18,11 @@ import java.util.Arrays;
  */
 public final class FramedTcp implements EventLoop.Handler {
 
+    /** The close reason when a message announces more data than {@link Bounds#maxData()}. */
+    public static final String TOO_LONG = "message longer than the limit";
+    /** The close reason when a message does not arrive whole within {@link Bounds#partialTimeout()}. */
+    public static final String NOT_COMPLETED = "message not completed in time";
+
     private static final int INITIAL_BUFFER = 512;
 
     /** Receives the messages of one connection. */
@@ -212,7 +217,7 @@ public final class FramedTcp implements EventLoop.Handler {
         while (!closed && in.remaining() >= Encapsulation.HEADER_OCTETS) {
             int length = in.getShort(in.position() + 2) & 0xFFFF;
             if (length > bounds.maxData()) {
-                close("message longer than the limit");
+                close(TOO_LONG);
                 return;
             }
             int total = Encapsulation.HEADER_OCTETS + length;
@@ -248,7 +253,7 @@ public final class FramedTcp implements EventLoop.Handler {
         if (left == 0) {
             stopPartialTimer();
         } else if (partialTimer == null) {
-            partialTimer = loop.schedule(bounds.partialTimeout(), () -> close("message not completed in time"));
+            partialTimer = loop.schedule(bounds.partialTimeout(), () -> close(NOT_COMPLETED));
         }
     }
 

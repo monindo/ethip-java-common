@@ -586,6 +586,17 @@ public final class AnomalyReports {
         j.field("signature", signature);
         j.field("security", r.security());
         j.field("time", r.time().toString());
+        environment(j, r);
+        event(j, r, stage);
+        peer(j, r);
+        frames(j, r);
+        j.field("occurrences", r.occurrences());
+        j.close();
+        return j.toString();
+    }
+
+    /** Who saw the message: library, runtime, role, transport and settings. */
+    private void environment(Json j, Report r) {
         j.name("library").open();
         new TreeMap<>(libraries).forEach(j::field);
         j.close();
@@ -599,6 +610,9 @@ public final class AnomalyReports {
             settings.forEach(j::field);
             j.close();
         }
+    }
+
+    private static void event(Json j, Report r, Stage stage) {
         j.name("event").open();
         j.field("type", r.type().name());
         j.field("stage", stage.stage());
@@ -622,6 +636,9 @@ public final class AnomalyReports {
             j.closeArray();
         }
         j.close();
+    }
+
+    private static void peer(Json j, Report r) {
         if (r.peer() != null || r.identity() != null) {
             j.name("peer").open();
             if (r.peer() != null) {
@@ -639,6 +656,9 @@ public final class AnomalyReports {
             }
             j.close();
         }
+    }
+
+    private static void frames(Json j, Report r) {
         byte[] octets = r.frame().octets();
         j.name("frames").array();
         j.open();
@@ -658,9 +678,6 @@ public final class AnomalyReports {
         j.closeArray();
         j.close();
         j.closeArray();
-        j.field("occurrences", r.occurrences());
-        j.close();
-        return j.toString();
     }
 
     private static void number(Json j, String name, int value) {

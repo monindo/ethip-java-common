@@ -1,6 +1,8 @@
 # ethip-java-common
 
-[![Maven Central](https://img.shields.io/maven-central/v/com.monindo.protocol/ethip-common?label=Maven%20Central)](https://central.sonatype.com/artifact/com.monindo.protocol/ethip-common)
+[![Maven](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Fmaven.monindo.com%2Fcom%2Fmonindo%2Fprotocol%2Fethip-common%2Fmaven-metadata.xml&label=maven.monindo.com)](https://maven.monindo.com/com/monindo/protocol/ethip-common/maven-metadata.xml)
+[![Javadoc](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Fmaven.monindo.com%2Fcom%2Fmonindo%2Fprotocol%2Fethip-common%2Fmaven-metadata.xml&label=Javadoc&color=blue)](https://maven.monindo.com/com/monindo/protocol/ethip-common/0.1.3/javadoc/index.html)
+[![SBOM](https://img.shields.io/badge/SBOM-CycloneDX-blue)](https://maven.monindo.com/com/monindo/protocol/ethip-common/0.1.3/ethip-common-0.1.3-cyclonedx.json)
 [![Licence](https://img.shields.io/github/license/monindo/ethip-java-common)](LICENSE)
 [![Java 21](https://img.shields.io/badge/Java-21%2B-orange)](https://openjdk.org/projects/jdk/21/)
 
@@ -41,6 +43,7 @@ Add the client or the server, not this library:
 | Read, write and control a device | [ethip-java-client](https://github.com/monindo/ethip-java-client) |
 | Make your application a device | [ethip-java-server](https://github.com/monindo/ethip-java-server) |
 | Look up the shared types | [Types](docs/reference/types.md) |
+| See every public class and method | [Javadoc](https://maven.monindo.com/com/monindo/protocol/ethip-common/0.1.3/javadoc/index.html) |
 | See every page | [Documentation](docs/README.md) |
 | See what changed in each version | [Changelog](CHANGELOG.md) |
 
@@ -69,6 +72,32 @@ does not claim IEC 62443 compliance or certification.
 To report a vulnerability, read [SECURITY.md](SECURITY.md). To report a bug or ask for a feature, read
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## SBOM and signatures
+
+Each release in the Maven repository has an SBOM, in the CycloneDX format. It lists the library and its dependencies,
+with their versions and licences. Read the
+[SBOM of the latest release](https://maven.monindo.com/com/monindo/protocol/ethip-common/0.1.3/ethip-common-0.1.3-cyclonedx.json).
+
+Monindo signs each file of a release with its release key. The signature of a file is the file with `.asc` added to
+its name, in the same folder. The release key:
+
+- User ID: `Monindo <dev@monindo.com>`
+- Fingerprint: `9B89 50E0 AE27 1249 B236  D753 7F60 8781 D422 5E28`
+
+To verify the jar of the latest release, download the jar and its signature, get the key from a key server, then
+verify the signature:
+
+```bash
+URL=https://maven.monindo.com/com/monindo/protocol/ethip-common/0.1.3
+curl -fsSLO "$URL/ethip-common-0.1.3.jar"
+curl -fsSLO "$URL/ethip-common-0.1.3.jar.asc"
+gpg --keyserver hkps://keys.openpgp.org --recv-keys 9B8950E0AE271249B236D7537F608781D4225E28
+gpg --verify ethip-common-0.1.3.jar.asc ethip-common-0.1.3.jar
+```
+
+gpg must print `Good signature from "Monindo <dev@monindo.com>"`. If it warns that the key is not certified, make
+sure that the fingerprint that it prints is the fingerprint above.
+
 ## Monindo protocol libraries
 
 Monindo publishes open-source Java libraries for building and industrial automation protocols. They share one
@@ -84,6 +113,9 @@ until the application allows them, and tests against independent third-party imp
 ## Licence
 
 AGPL-3.0-only. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+A commercial licence will be available from February 2027. The founder price is a discounted
+$299 per year, locked in for three years. Details are coming soon.
 
 EtherNet/IP and CIP are trademarks of ODVA, Inc. This project is not affiliated with or endorsed by ODVA and claims
 no conformance.

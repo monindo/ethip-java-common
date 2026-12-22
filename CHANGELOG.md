@@ -3,6 +3,16 @@
 The changes in each released version of this library, the most recent first. Each version also has a release page on
 GitHub, with how to get the files and how to verify them.
 
+## 0.1.3 - 2026-12-22
+
+- No change to the public API or to the behaviour of the library. Only internal code that ethip-client and
+  ethip-server use changed.
+- The library moved from Maven Central to the Maven repository `https://maven.monindo.com`. The Maven coordinates are
+  the same. Maven Central does not get this version.
+- The README links to the Javadoc and the SBOM on `https://maven.monindo.com`. It tells how to verify a signature.
+- The "Protocol anomaly" issue form has a new optional field for the report of `ethip probe`.
+- The README announces a commercial licence, available from February 2027.
+
 ## 0.1.2 - 2026-12-19
 
 - New: the shared code of the protocol anomaly reports. ethip-client and ethip-server write these reports when the

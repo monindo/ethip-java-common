@@ -31,6 +31,46 @@ public final class ConnectionManager {
     public static final int POINT_TO_POINT = 2;
     /** Largest size of a Forward_Open; a larger connection needs Large_Forward_Open. */
     public static final int MAX_SMALL_SIZE = 0x1FF;
+    /** General status: the Connection Manager refused the request; the extended status says why. */
+    public static final int CONNECTION_FAILURE = 0x01;
+    /** Extended status: a connection with this triad is open already. */
+    public static final int CONNECTION_IN_USE = 0x0100;
+    /** Extended status: the transport class or trigger is not supported. */
+    public static final int TRANSPORT_NOT_SUPPORTED = 0x0103;
+    /** Extended status: another originator owns the output. */
+    public static final int OWNERSHIP_CONFLICT = 0x0106;
+    /** Extended status: no connection has this triad. */
+    public static final int CONNECTION_NOT_FOUND = 0x0107;
+    /** Extended status: a connection parameter is not accepted. */
+    public static final int INVALID_PARAMETER = 0x0108;
+    /** Extended status: the connection size is not accepted. */
+    public static final int INVALID_SIZE = 0x0109;
+    /** Extended status: the electronic key names another vendor or product. */
+    public static final int KEY_WRONG_VENDOR_OR_PRODUCT = 0x0114;
+    /** Extended status: the electronic key names another device type. */
+    public static final int KEY_WRONG_DEVICE_TYPE = 0x0115;
+    /** Extended status: the electronic key names another revision. */
+    public static final int KEY_WRONG_REVISION = 0x0116;
+    /** Extended status: the packet interval or timeout is not supported. */
+    public static final int RPI_NOT_SUPPORTED = 0x0111;
+    /** Extended status: the packet interval differs from that of the running production. */
+    public static final int RPI_NOT_ACCEPTABLE = 0x0112;
+    /** Extended status: no free connection. */
+    public static final int OUT_OF_CONNECTIONS = 0x0113;
+    /** Extended status: the application path names nothing that the target offers. */
+    public static final int INVALID_PATH = 0x0117;
+    /** Extended status: a listen-only connection has no producing connection to join. */
+    public static final int NO_OWNER = 0x0119;
+    /** Extended status: the size from originator to target is wrong. */
+    public static final int INVALID_OT_SIZE = 0x0127;
+    /** Extended status: the size from target to originator is wrong. */
+    public static final int INVALID_TO_SIZE = 0x0128;
+    /** Extended status: the configuration data is wrong. */
+    public static final int INVALID_CONFIGURATION = 0x0129;
+    /** Extended status: the route names a link that the device does not have. */
+    public static final int LINK_NOT_AVAILABLE = 0x0312;
+    /** Extended status: the path holds a segment that the target does not read. */
+    public static final int INVALID_SEGMENT = 0x0315;
     /** Point to point, low priority, variable size. */
     private static final int PARAMETERS_P2P_VARIABLE = 0x4200;
     private static final int PRIORITY_TICK = 0x0A;
