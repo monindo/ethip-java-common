@@ -13,6 +13,9 @@ Reference. Package `com.monindo.protocol.ethip`. All types are immutable.
 
 An `Integral` value holds its type and a `long`. A value outside the range of the type is refused.
 
+A `Floating` value holds its type and a `double`. A finite value that is too large for a `REAL`, such as `1e39`, is
+refused. NaN and the infinities are accepted. An `LREAL` accepts any `double`.
+
 ## Addresses
 
 | Type | Content |

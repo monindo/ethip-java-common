@@ -3,6 +3,19 @@
 The changes in each released version of this library, the most recent first. Each version also has a release page on
 GitHub, with how to get the files and how to verify them.
 
+## 0.2.0 - 2026-12-25
+
+- Changed behaviour: `CipValue.Floating` refuses a finite REAL value that is too large, such as `1e39`. It throws
+  `IllegalArgumentException`. Before, the value became infinity on the network.
+- NaN, the infinities and values that round to the largest REAL stay accepted. An LREAL accepts any `double`.
+- Security: a failure while the library handles one datagram no longer closes the UDP socket. The library reports it as
+  a `HANDLER_ERROR` event.
+- Security: a failure while one connection closes no longer stops the network thread.
+- Security: cancelled timers no longer stay in memory until their deadline.
+- Fix: work that the network thread accepted always runs, also when the client or the server closes.
+- New tutorial "Work with your first values". It needs no network and no device.
+- No type or method was added or removed.
+
 ## 0.1.3 - 2026-12-22
 
 - No change to the public API or to the behaviour of the library. Only internal code that ethip-client and
@@ -11,7 +24,6 @@ GitHub, with how to get the files and how to verify them.
   the same. Maven Central does not get this version.
 - The README links to the Javadoc and the SBOM on `https://maven.monindo.com`. It tells how to verify a signature.
 - The "Protocol anomaly" issue form has a new optional field for the report of `ethip probe`.
-- The README announces a commercial licence, available from February 2027.
 
 ## 0.1.2 - 2026-12-19
 

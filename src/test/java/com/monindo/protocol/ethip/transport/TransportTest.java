@@ -184,4 +184,142 @@ class TransportTest {
         assertThatThrownBy(() -> loop.execute(() -> {
         })).isInstanceOf(RejectedExecutionException.class);
     }
+
+    @Test
+    @Requirement("SEC-RES-003")
+    void aFailingReceiverKeepsTheSocket() throws Exception {
+        try (EventLoop loop = loop()) {
+            LinkedBlockingQueue<byte[]> received = new LinkedBlockingQueue<>();
+            CompletableFuture<UdpSocket> opened = new CompletableFuture<>();
+            loop.execute(() -> {
+                try {
+                    opened.complete(UdpSocket.open(loop, new InetSocketAddress(InetAddress.getLoopbackAddress(), 0),
+                            false, (from, octets) -> {
+                                if (octets.length == 1) {
+                                    throw new IllegalStateException("a defect");
+                                }
+                                received.add(octets);
+                            }));
+                } catch (IOException e) {
+                    opened.completeExceptionally(e);
+                }
+            });
+            InetSocketAddress to = get(opened).localAddress();
+            try (java.net.DatagramSocket peer = new java.net.DatagramSocket()) {
+                peer.send(new java.net.DatagramPacket(new byte[1], 1, to));
+                peer.send(new java.net.DatagramPacket(new byte[2], 2, to));
+            }
+            assertThat(received.poll(5, TimeUnit.SECONDS)).hasSize(2);
+        }
+    }
+
+    @Test
+    @Requirement("SEC-RES-003")
+    void aFailingCloseHandlerDoesNotEndTheLoop() throws Exception {
+        try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress());
+                EventLoop loop = loop()) {
+            CompletableFuture<Void> closed = new CompletableFuture<>();
+            CompletableFuture<Void> connected = new CompletableFuture<>();
+            loop.execute(() -> {
+                try {
+                    FramedTcp.connect(loop, new InetSocketAddress(InetAddress.getLoopbackAddress(),
+                            server.getLocalPort()), BOUNDS, new FramedTcp.Listener() {
+                                @Override
+                                public void connected() {
+                                    connected.complete(null);
+                                }
+
+                                @Override
+                                public void message(Encapsulation message) {
+                                    throw new IllegalStateException("a defect");
+                                }
+
+                                @Override
+                                public void closed(String reason) {
+                                    closed.complete(null);
+                                    throw new IllegalStateException("another defect");
+                                }
+                            });
+                } catch (IOException e) {
+                    connected.completeExceptionally(e);
+                }
+            });
+            try (Socket peer = server.accept()) {
+                get(connected);
+                peer.getOutputStream().write(Encapsulation.request(1, 0, 0, CipData.empty()).encode());
+                get(closed);
+                Thread.sleep(100);
+                CompletableFuture<Void> alive = new CompletableFuture<>();
+                loop.execute(() -> alive.complete(null));
+                get(alive);
+            }
+        }
+    }
+
+    @Test
+    @Requirement("SEC-LIFE-001")
+    void everyAcceptedTaskRunsWhenTheLoopCloses() throws Exception {
+        for (int round = 0; round < 1_000; round++) {
+            EventLoop loop = loop();
+            java.util.concurrent.atomic.AtomicInteger accepted = new java.util.concurrent.atomic.AtomicInteger();
+            java.util.concurrent.atomic.AtomicInteger ran = new java.util.concurrent.atomic.AtomicInteger();
+            Thread caller = Thread.ofPlatform().start(() -> {
+                try {
+                    while (true) {
+                        loop.execute(ran::incrementAndGet);
+                        accepted.incrementAndGet();
+                    }
+                } catch (RejectedExecutionException e) {
+                    // The loop is closed.
+                }
+            });
+            Thread.sleep(0, 200_000);
+            loop.close();
+            caller.join();
+            assertThat(ran.get()).as("round %d", round).isEqualTo(accepted.get());
+        }
+    }
+
+    @Test
+    @Requirement("SEC-RES-001")
+    void cancelledTimersDoNotAccumulate() throws Exception {
+        try (EventLoop loop = loop()) {
+            CompletableFuture<Integer> most = new CompletableFuture<>();
+            CompletableFuture<Void> kept = new CompletableFuture<>();
+            loop.execute(() -> {
+                loop.schedule(Duration.ofMillis(50), () -> kept.complete(null));
+                int n = 0;
+                for (int i = 0; i < 10_000; i++) {
+                    EventLoop.Timer t = loop.schedule(Duration.ofHours(1), () -> {
+                    });
+                    t.cancel();
+                    t.cancel();
+                    n = Math.max(n, loop.queuedTimers());
+                }
+                most.complete(n);
+            });
+            assertThat(get(most)).isLessThanOrEqualTo(EventLoop.CANCELLED_TIMERS + 2);
+            get(kept);
+        }
+    }
+
+    @Test
+    @Requirement("SEC-LIFE-001")
+    void aClosingLoopTakesNoNewChannel() throws Exception {
+        try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            EventLoop loop = loop();
+            CompletableFuture<FramedTcp> f = new CompletableFuture<>();
+            loop.execute(() -> {
+                loop.close();
+                try {
+                    f.complete(FramedTcp.connect(loop, new InetSocketAddress(InetAddress.getLoopbackAddress(),
+                            server.getLocalPort()), BOUNDS, new Sink()));
+                } catch (IOException e) {
+                    f.completeExceptionally(e);
+                }
+            });
+            assertThatThrownBy(() -> get(f)).hasCauseInstanceOf(java.nio.channels.ClosedChannelException.class);
+            loop.close();
+        }
+    }
 }

@@ -17,7 +17,7 @@ class FixturesTest {
                 "extended-status", "general-status")) {
             assertThat(Kb.array(Kb.object("registries/" + registry + ".json"), "entries")).as(registry).isNotEmpty();
         }
-        assertThat(Kb.array(Kb.object("regression/frame-vectors.json"), "vectors")).hasSize(4149);
+        assertThat(Kb.array(Kb.object("regression/frame-vectors.json"), "vectors")).hasSize(5937);
         assertThat(Kb.array(Kb.object("regression/fuzz-cases.json"), "cases")).hasSize(8);
     }
 
@@ -25,7 +25,7 @@ class FixturesTest {
     void privateFixturesArePresentInAPrivateTree() throws IOException {
         assertThat(Kb.privateFixture("frame-vectors.json")).isRegularFile();
         try (Stream<java.nio.file.Path> s = Files.walk(Kb.privateFixture("packet-corpus"))) {
-            assertThat(s.filter(p -> p.toString().endsWith(".pcap")).count()).isEqualTo(944);
+            assertThat(s.filter(p -> p.toString().endsWith(".pcap")).count()).isEqualTo(1289);
         }
     }
 }

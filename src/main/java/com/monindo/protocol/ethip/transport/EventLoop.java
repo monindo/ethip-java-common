@@ -21,6 +21,10 @@ import java.util.concurrent.RejectedExecutionException;
 public final class EventLoop implements AutoCloseable {
 
     private static final long CLOSE_WAIT_MILLIS = 5_000;
+    /** Cancelled timers that may wait for their deadline before the queue is cleaned. */
+    static final int CANCELLED_TIMERS = 64;
+
+    private static final String TASK = "task";
 
     /** Handles the ready events of one channel. */
     public interface Handler {
@@ -43,19 +47,27 @@ public final class EventLoop implements AutoCloseable {
     /** A pending timer. */
     public static final class Timer implements Comparable<Timer> {
 
+        private final EventLoop loop;
         private final long deadline;
         private final long order;
         private Runnable task;
+        private boolean queued = true;
 
-        private Timer(long deadline, long order, Runnable task) {
+        private Timer(EventLoop loop, long deadline, long order, Runnable task) {
+            this.loop = loop;
             this.deadline = deadline;
             this.order = order;
             this.task = task;
         }
 
-        /** Loop thread only. */
+        /** Loop thread only. A timer that already ran, or that is already cancelled, does not change. */
         public void cancel() {
-            task = null;
+            if (task != null) {
+                task = null;
+                if (queued) {
+                    loop.timerCancelled();
+                }
+            }
         }
 
         @Override
@@ -81,7 +93,10 @@ public final class EventLoop implements AutoCloseable {
     private final ConcurrentLinkedQueue<Runnable> tasks = new ConcurrentLinkedQueue<>();
     private final PriorityQueue<Timer> timers = new PriorityQueue<>();
     private long timerOrder;
+    private int cancelledTimers;
     private volatile boolean closing;
+    /** The queued tasks ran for the last time: a task that is added later never runs. */
+    private volatile boolean drained;
 
     private EventLoop(String name, Diagnostics diagnostics) {
         this.diagnostics = diagnostics;
@@ -113,7 +128,7 @@ public final class EventLoop implements AutoCloseable {
     }
 
     /**
-     * Runs a task on the loop thread.
+     * Runs a task on the loop thread. A task that this method accepts always runs, also when the loop closes.
      *
      * @throws RejectedExecutionException when the loop is closed
      * @param task the task
@@ -125,7 +140,7 @@ public final class EventLoop implements AutoCloseable {
         tasks.add(task);
         selector.wakeup();
         // The loop may have ended between the check and the add: do not leave the task waiting forever.
-        if (closing && !thread.isAlive() && tasks.remove(task)) {
+        if (drained && tasks.remove(task)) {
             throw new RejectedExecutionException("closed");
         }
     }
@@ -138,9 +153,26 @@ public final class EventLoop implements AutoCloseable {
      * @return the timer, to cancel it
      */
     public Timer schedule(Duration delay, Runnable task) {
-        Timer t = new Timer(System.nanoTime() + delay.toNanos(), timerOrder++, task);
+        Timer t = new Timer(this, System.nanoTime() + delay.toNanos(), timerOrder++, task);
         timers.add(t);
         return t;
+    }
+
+    /**
+     * A peer decides how often some timers start and stop. Without this, each cancelled one would stay until its
+     * deadline.
+     */
+    private void timerCancelled() {
+        cancelledTimers++;
+        if (cancelledTimers > CANCELLED_TIMERS && cancelledTimers > timers.size() / 2) {
+            timers.removeIf(t -> t.task == null);
+            cancelledTimers = 0;
+        }
+    }
+
+    /** {@return the number of timers in the queue, with the cancelled ones that are still there} */
+    int queuedTimers() {
+        return timers.size();
     }
 
     /**
@@ -150,9 +182,13 @@ public final class EventLoop implements AutoCloseable {
      * @param ops     the operations to select, as in {@link SelectionKey}
      * @param handler the handler of the ready events
      * @return the key
-     * @throws ClosedChannelException if the channel is closed
+     * @throws ClosedChannelException if the channel or the loop is closed
      */
     public SelectionKey register(SelectableChannel channel, int ops, Handler handler) throws ClosedChannelException {
+        if (closing) {
+            // The loop would never serve the channel, and the caller must close it.
+            throw new ClosedChannelException();
+        }
         return channel.register(selector, ops, handler);
     }
 
@@ -193,19 +229,24 @@ public final class EventLoop implements AutoCloseable {
                 }
             } catch (IOException e) {
                 diagnostics.count(DiagnosticEvent.Type.NETWORK_ERROR);
-                h.abort("I/O error: " + e.getMessage());
+                abort(h, "I/O error: " + e.getMessage());
             } catch (RuntimeException e) {
                 // A defect must not end the loop or touch other peers.
                 diagnostics.emit(DiagnosticEvent.Type.HANDLER_ERROR, "", "channel handler failed: " + e);
-                h.abort("internal error");
+                abort(h, "internal error");
             }
         }
+    }
+
+    /** The close handler of one channel must not end the loop either. */
+    private void abort(Handler handler, String reason) {
+        safely("close handler", () -> handler.abort(reason));
     }
 
     private void runTasks() {
         Runnable r;
         while ((r = tasks.poll()) != null) {
-            safely(r);
+            safely(TASK, r);
         }
     }
 
@@ -214,25 +255,32 @@ public final class EventLoop implements AutoCloseable {
         Timer t;
         while ((t = timers.peek()) != null && t.deadline - now <= 0) {
             timers.poll();
+            t.queued = false;
             if (t.task != null) {
-                safely(t.task);
+                safely(TASK, t.task);
+            } else {
+                cancelledTimers--;
             }
         }
     }
 
-    private void safely(Runnable r) {
+    /** Runs code whose defect must not end the loop. */
+    void safely(String what, Runnable r) {
         try {
             r.run();
         } catch (RuntimeException e) {
-            diagnostics.emit(DiagnosticEvent.Type.HANDLER_ERROR, "", "task failed: " + e);
+            diagnostics.emit(DiagnosticEvent.Type.HANDLER_ERROR, "", what + " failed: " + e);
         }
     }
 
     private void shutdown() {
         // Tasks that are already queued run first, so that their callers get an answer.
         runTasks();
+        drained = true;
+        // A task that was added before the flag was set does not see it.
+        runTasks();
         for (SelectionKey key : new ArrayList<>(selector.keys())) {
-            safely(() -> ((Handler) key.attachment()).abort("closed"));
+            abort((Handler) key.attachment(), "closed");
         }
         try {
             selector.close();

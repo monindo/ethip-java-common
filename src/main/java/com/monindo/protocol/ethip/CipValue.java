@@ -61,20 +61,30 @@ public sealed interface CipValue {
 
     /**
      * A floating point value. A {@link CipType#REAL} value goes on the network as 32 bits, so it loses the precision
-     * that a {@code float} does not hold.
+     * that a {@code float} does not hold. A small value can become 0.
+     *
+     * <p>A finite {@link CipType#REAL} value must stay finite as a {@code float}: 1e39 is refused, because the device
+     * would receive infinity. NaN and the two infinities are accepted. {@link CipType#LREAL} accepts any
+     * {@code double}.
      *
      * @param type  {@link CipType#REAL} or {@link CipType#LREAL}
-     * @param value the value
+     * @param value the value; the record keeps this {@code double} and does not round it
      */
     record Floating(CipType type, double value) implements CipValue {
         /**
-         * Checks the type.
+         * Checks the type, and that the value fits it.
          *
-         * @throws IllegalArgumentException if {@code type} is not {@link CipType#REAL} or {@link CipType#LREAL}
+         * @throws IllegalArgumentException if {@code type} is not {@link CipType#REAL} or {@link CipType#LREAL}, or if
+         *                                  {@code type} is {@link CipType#REAL} and a finite {@code value} is too
+         *                                  large for a {@code float}
          */
         public Floating {
             if (type != CipType.REAL && type != CipType.LREAL) {
                 throw new IllegalArgumentException("not a floating point type: " + type);
+            }
+            // The result of the cast decides: a value just above Float.MAX_VALUE still rounds to it.
+            if (type == CipType.REAL && Double.isFinite(value) && Float.isInfinite((float) value)) {
+                throw new IllegalArgumentException(value + " does not fit " + type);
             }
         }
     }

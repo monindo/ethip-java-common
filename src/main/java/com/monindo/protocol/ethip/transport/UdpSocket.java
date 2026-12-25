@@ -19,12 +19,15 @@ public final class UdpSocket implements EventLoop.Handler {
     public static final int MAX_DATAGRAM = 2_048;
     private static final int PER_WAKEUP = 64;
 
+    private final EventLoop loop;
     private final DatagramChannel channel;
     private final InetSocketAddress local;
     private final BiConsumer<InetSocketAddress, byte[]> receiver;
     private final ByteBuffer buffer = ByteBuffer.allocate(MAX_DATAGRAM);
 
-    private UdpSocket(DatagramChannel channel, BiConsumer<InetSocketAddress, byte[]> receiver) throws IOException {
+    private UdpSocket(EventLoop loop, DatagramChannel channel, BiConsumer<InetSocketAddress, byte[]> receiver)
+            throws IOException {
+        this.loop = loop;
         this.channel = channel;
         this.local = (InetSocketAddress) channel.getLocalAddress();
         this.receiver = receiver;
@@ -36,7 +39,8 @@ public final class UdpSocket implements EventLoop.Handler {
      * @param loop      the loop that owns the socket
      * @param bind      the local address; port 0 for any free port
      * @param broadcast {@code true} to allow sending to a broadcast address
-     * @param receiver  receives the source address and the octets of each datagram, on the loop thread
+     * @param receiver  receives the source address and the octets of each datagram, on the loop thread; an
+     *                  exception loses this datagram only and is reported as a diagnostic event
      * @return the socket
      * @throws IOException if the socket cannot be opened, configured, bound or registered
      */
@@ -50,7 +54,7 @@ public final class UdpSocket implements EventLoop.Handler {
                 channel.setOption(StandardSocketOptions.SO_BROADCAST, true);
             }
             channel.bind(bind);
-            UdpSocket socket = new UdpSocket(channel, receiver);
+            UdpSocket socket = new UdpSocket(loop, channel, receiver);
             loop.register(channel, SelectionKey.OP_READ, socket);
             ok = true;
             return socket;
@@ -111,7 +115,8 @@ public final class UdpSocket implements EventLoop.Handler {
             }
             byte[] octets = new byte[buffer.position()];
             buffer.flip().get(octets);
-            receiver.accept(from, octets);
+            // The socket serves every peer: a defect that one datagram reaches must not close it.
+            loop.safely("datagram handler", () -> receiver.accept(from, octets));
         }
     }
 

@@ -16,6 +16,7 @@ import com.monindo.protocol.ethip.TagValue;
 import java.net.InetSocketAddress;
 import java.util.List;
 import java.util.function.Consumer;
+import net.jqwik.api.Example;
 import net.jqwik.api.ForAll;
 import net.jqwik.api.Property;
 import net.jqwik.api.constraints.IntRange;
@@ -55,6 +56,52 @@ class CodecRobustnessTest {
                 assertThat(expected.getMessage()).isNotBlank();
             }
         }
+    }
+
+    /** A value that a controller sends never fails because of the range check of a REAL. */
+    @Property(tries = 3000, seed = "20261212")
+    @Requirement("SEC-INPUT-001")
+    void everyRealDecodes(@ForAll int bits) {
+        realDecodes(bits);
+        // The same fraction with the largest exponent: an infinity or a NaN, quiet or signalling.
+        realDecodes(bits | 0x7F80_0000);
+    }
+
+    @Example
+    void specialRealsDecode() {
+        for (int bits : new int[] {0x7F80_0000, 0xFF80_0000, 0x7F7F_FFFF, 0xFF7F_FFFF, 0x7FC0_0000, 0xFFC0_0000,
+                0x7F80_0001, 0xFF80_0001, 0x7FFF_FFFF, 0xFFFF_FFFF, 0, 0x8000_0000, 1}) {
+            realDecodes(bits);
+        }
+    }
+
+    private static void realDecodes(int bits) {
+        CipData octets = CipData.of(new Octets.Writer().u32(bits & 0xFFFF_FFFFL).toBytes());
+        TagValue value = TagCodec.decodeValues(TagCodec.Type.of(CipType.REAL), octets);
+        CipData again = TagCodec.encodeValues(value);
+        if (Float.isNaN(Float.intBitsToFloat(bits))) {
+            // The conversion to a double can make a signalling NaN quiet.
+            assertThat(Float.intBitsToFloat((int) again.unsigned(0, 4))).isNaN();
+        } else {
+            assertThat(again).isEqualTo(octets);
+        }
+    }
+
+    @Example
+    void floatingValuesRoundTrip() {
+        for (double value : new double[] {Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY,
+                Float.MAX_VALUE, -Float.MAX_VALUE}) {
+            floatingRoundTrips(CipType.REAL, value);
+        }
+        for (double value : new double[] {Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, 1e39,
+                -1e39, Double.MAX_VALUE, -Double.MAX_VALUE}) {
+            floatingRoundTrips(CipType.LREAL, value);
+        }
+    }
+
+    private static void floatingRoundTrips(CipType type, double value) {
+        TagValue sent = TagValue.of(new CipValue.Floating(type, value));
+        assertThat(TagCodec.decodeValues(TagCodec.Type.of(type), TagCodec.encodeValues(sent))).isEqualTo(sent);
     }
 
     @Property(tries = 500, seed = "20261212")

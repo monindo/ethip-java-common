@@ -47,6 +47,29 @@ class DomainTypesTest {
     }
 
     @Test
+    void aFiniteValueThatDoesNotFitARealIsRefused() {
+        assertThatThrownBy(() -> new CipValue.Floating(CipType.REAL, 1e39))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("1.0E39 does not fit REAL");
+        // The first double that rounds to infinity as a float, and the largest one that rounds to the largest float.
+        double refused = 0x1.ffffffp127;
+        double accepted = Math.nextDown(refused);
+        assertThat(accepted).isGreaterThan(Float.MAX_VALUE);
+        for (int sign : new int[] {1, -1}) {
+            invalid(() -> new CipValue.Floating(CipType.REAL, sign * 1e39));
+            invalid(() -> new CipValue.Floating(CipType.REAL, sign * refused));
+            invalid(() -> new CipValue.Floating(CipType.REAL, sign * Double.MAX_VALUE));
+            for (double value : new double[] {Float.MAX_VALUE, accepted, 0.1, Double.MIN_VALUE,
+                    Double.POSITIVE_INFINITY}) {
+                // The value stays the double of the caller.
+                assertThat(new CipValue.Floating(CipType.REAL, sign * value).value()).isEqualTo(sign * value);
+            }
+            assertThat(new CipValue.Floating(CipType.LREAL, sign * Double.MAX_VALUE).value())
+                    .isEqualTo(sign * Double.MAX_VALUE);
+        }
+        assertThat(new CipValue.Floating(CipType.REAL, Double.NaN).value()).isNaN();
+    }
+
+    @Test
     void dataIsImmutable() {
         byte[] source = {1, 2, 3, 4};
         CipData d = CipData.of(source);
