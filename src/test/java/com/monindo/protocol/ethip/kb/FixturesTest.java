@@ -8,7 +8,7 @@ import java.util.stream.Stream;
 import java.nio.file.Files;
 import org.junit.jupiter.api.Test;
 
-/** The test data loads without the knowledge base. The private part is checked only in a private tree. */
+/** The public test data loads from the class path. The private part is checked only in a private tree. */
 class FixturesTest {
 
     @Test

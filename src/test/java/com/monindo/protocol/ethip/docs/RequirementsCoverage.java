@@ -19,13 +19,13 @@ import java.util.TreeSet;
 import java.util.stream.Stream;
 
 /**
- * Traceability of one repository: KB requirements and SEC-* requirements → status → tests. Reads the
+ * Traceability of one repository: REQ-* and SEC-* requirements → status → tests. Reads the
  * {@code @Requirement} annotations of the repository's compiled tests, its {@code internal/ethip/requirement-status.csv}
  * and the table of its {@code internal/security/SECURITY_REQUIREMENTS.md}, checks they agree, and compares the generated
  * {@code internal/ethip/requirements-coverage.md} with the committed file ({@code -Dethip.regen=true} rewrites it).
- * Each repository (ethip-common, ethip-client, ethip-server) lists the KB requirements of its own role; a
+ * Each repository (ethip-common, ethip-client, ethip-server) lists the REQ-* requirements of its own role; a
  * requirement can be listed by several of them. {@code RequirementsPartitionTest} (ethip-common) checks that every
- * KB requirement is listed by at least one. Shared through the ethip-common test-jar.
+ * REQ-* requirement is listed by at least one. Shared through the ethip-common test-jar.
  */
 public final class RequirementsCoverage {
 
@@ -39,7 +39,7 @@ public final class RequirementsCoverage {
     private RequirementsCoverage() {
     }
 
-    /** KB requirement id → title, from every file of {@code requirements/}. */
+    /** REQ-* requirement id → title, from every file of {@code requirements/}. */
     public static Map<String, String> kbTitles() throws IOException {
         Map<String, String> kbTitles = new TreeMap<>();
         try (Stream<Path> s = Files.list(Kb.dir().resolve("requirements"))) {
@@ -78,7 +78,7 @@ public final class RequirementsCoverage {
                 problems.add("not a KB requirement: " + id);
             }
         }
-        // A test may only cite what this repository lists: its own KB rows and its own SEC table.
+        // A test may only cite what this repository lists: its own REQ rows and its own SEC table.
         Set<String> known = new TreeSet<>(listed);
         for (Row r : secRows) {
             known.add(r.id());

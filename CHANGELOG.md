@@ -3,6 +3,18 @@
 The changes in each released version of this library, the most recent first. Each version also has a release page on
 GitHub, with how to get the files and how to verify them.
 
+## 0.2.1 - 2026-12-28
+
+- Fix: a BOOL whose type code gives its bit number, such as `0x03C1` for bit 3, now decodes. Before, the read of a BOOL
+  at bit 1 to 7 of its octet failed.
+- Changed behaviour: `CipPath.Logical` refuses a class or an attribute above `0xFFFF` with `IllegalArgumentException`.
+  Before, the library wrote a path that is not valid.
+- Security: the library closes a connection as soon as the length field announces a message above the limit. Before, it
+  first made a buffer of that size.
+- The "Protocol anomaly" issue form no longer asks for the report of `ethip probe`. That report now holds the
+  addresses, names and values of a device.
+- No type or method was added or removed.
+
 ## 0.2.0 - 2026-12-25
 
 - Changed behaviour: `CipValue.Floating` refuses a finite REAL value that is too large, such as `1e39`. It throws

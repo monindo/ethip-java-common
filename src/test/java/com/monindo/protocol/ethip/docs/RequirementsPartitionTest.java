@@ -12,7 +12,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
-/** Every requirement of the knowledge base is listed by at least one of the three repositories. */
+/** Every protocol requirement (REQ-*) is listed by at least one of the three repositories. */
 class RequirementsPartitionTest {
 
     @Test

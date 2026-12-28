@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Strict, test-only JSON reader for the knowledge-base files (RFC 8259 subset: no comments, no trailing commas).
+ * Strict, test-only JSON reader for the test data (RFC 8259 subset: no comments, no trailing commas).
  * Keeps the build free of a JSON dependency. Objects become {@link LinkedHashMap}, arrays {@link ArrayList}, integers
  * {@link Long} (or {@link BigInteger} when larger), other numbers {@link Double}.
  */

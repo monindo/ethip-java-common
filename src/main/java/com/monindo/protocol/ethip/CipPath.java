@@ -56,20 +56,23 @@ public record CipPath(List<Segment> segments) {
 
     /**
      * A logical segment: a class, instance, member, connection point or attribute number. The encoder uses the
-     * 8-bit, 16-bit or 32-bit format, the shortest that holds the value.
+     * 8-bit, 16-bit or 32-bit format, the shortest that holds the value. A class and an attribute have no 32-bit
+     * format.
      *
      * @param type  what the value names
-     * @param value the number, 0 to 0xFFFF_FFFF
+     * @param value the number, 0 to 0xFFFF_FFFF; 0 to 0xFFFF for a class or an attribute
      */
     public record Logical(LogicalType type, long value) implements Segment {
         /**
          * Checks the range.
          *
-         * @throws IllegalArgumentException if {@code value} is not 0 to 0xFFFF_FFFF
+         * @throws IllegalArgumentException if {@code value} is not 0 to 0xFFFF_FFFF, or is above 0xFFFF for a
+         *                                  class or an attribute
          */
         public Logical {
             Objects.requireNonNull(type, "type");
-            if (value < 0 || value > 0xFFFF_FFFFL) {
+            boolean wide = type != LogicalType.CLASS && type != LogicalType.ATTRIBUTE;
+            if (value < 0 || value > (wide ? 0xFFFF_FFFFL : 0xFFFFL)) {
                 throw new IllegalArgumentException("logical value out of range: " + value);
             }
         }

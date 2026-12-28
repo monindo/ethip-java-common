@@ -242,7 +242,13 @@ public final class FramedTcp implements EventLoop.Handler {
     /** Keeps the started message and sizes the buffer for it. */
     private void compact() {
         int left = in.remaining();
-        int needed = left >= 4 ? Encapsulation.HEADER_OCTETS + (in.getShort(in.position() + 2) & 0xFFFF) : 0;
+        int announced = left >= 4 ? in.getShort(in.position() + 2) & 0xFFFF : 0;
+        if (announced > bounds.maxData()) {
+            // The length field is complete: refuse the message before a buffer of that size exists.
+            close(TOO_LONG);
+            return;
+        }
+        int needed = left >= 4 ? Encapsulation.HEADER_OCTETS + announced : 0;
         int size = Math.max(INITIAL_BUFFER, Math.max(needed, left));
         if (size > in.capacity() || (in.capacity() > INITIAL_BUFFER && size == INITIAL_BUFFER)) {
             byte[] rest = Arrays.copyOfRange(in.array(), in.position(), in.limit());

@@ -113,6 +113,30 @@ class CodecRobustnessTest {
         assertThat(EPath.decode(EPath.encode(path))).isEqualTo(path);
     }
 
+    @org.junit.jupiter.api.Test
+    @Requirement("REQ-EPATH-001")
+    void aClassAndAnAttributeHaveNoThirtyTwoBitForm() {
+        for (CipPath.LogicalType type : List.of(CipPath.LogicalType.CLASS, CipPath.LogicalType.ATTRIBUTE)) {
+            // The largest value goes in the 16-bit form.
+            CipPath path = new CipPath(List.of(new CipPath.Logical(type, 0xFFFF)));
+            assertThat(EPath.encode(path)).hasSize(4);
+            assertThat(EPath.decode(EPath.encode(path))).isEqualTo(path);
+            assertThatThrownBy(() -> new CipPath.Logical(type, 0x1_0000))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+        for (CipPath.LogicalType type : List.of(CipPath.LogicalType.INSTANCE, CipPath.LogicalType.MEMBER,
+                CipPath.LogicalType.CONNECTION_POINT)) {
+            CipPath path = new CipPath(List.of(new CipPath.Logical(type, 0x1_0000)));
+            assertThat(EPath.encode(path)).hasSize(6);
+            assertThat(EPath.decode(EPath.encode(path))).isEqualTo(path);
+        }
+        // Class 1 and attribute 1 in the 32-bit form.
+        for (int head : new int[] {0x22, 0x32}) {
+            assertThatThrownBy(() -> EPath.decode(new byte[] {(byte) head, 0, 1, 0, 0, 0}))
+                    .isInstanceOf(MalformedMessageException.class);
+        }
+    }
+
     @Property(tries = 500, seed = "20261212")
     void portSegmentsRoundTrip(@ForAll @IntRange(min = 1, max = 0xFFFF) int port,
             @ForAll @Size(min = 1, max = 20) byte[] link) {
@@ -144,6 +168,29 @@ class CodecRobustnessTest {
                 .isInstanceOf(MalformedMessageException.class);
         assertThatThrownBy(() -> TagCodec.decodeValues(new TagCodec.Type(0x99, 0), CipData.of(new byte[4])))
                 .isInstanceOf(MalformedMessageException.class);
+    }
+
+    @org.junit.jupiter.api.Test
+    @Requirement("REQ-LGX-021")
+    void aBoolTypeFieldCanCarryItsBitNumber() {
+        TagValue set = TagValue.of(new CipValue.Bool(true));
+        TagValue clear = TagValue.of(new CipValue.Bool(false));
+        for (int bit = 0; bit < 8; bit++) {
+            TagCodec.Type type = TagCodec.Type.read(new Octets.Reader(new byte[] {(byte) 0xC1, (byte) bit}));
+            assertThat(type.isStructure()).isFalse();
+            // A controller answers 0xFF or 1 for a set bit.
+            assertThat(TagCodec.decodeValues(type, CipData.of(new byte[] {(byte) 0xFF}))).isEqualTo(set);
+            assertThat(TagCodec.decodeValues(type, CipData.of(new byte[] {1}))).isEqualTo(set);
+            assertThat(TagCodec.decodeValues(type, CipData.of(new byte[] {0}))).isEqualTo(clear);
+        }
+        // The bits above the bit number belong to no elementary type.
+        for (int code : new int[] {0x08C1, 0x10C1, 0x20C1, 0x01C4}) {
+            assertThatThrownBy(() -> TagCodec.decodeValues(new TagCodec.Type(code, 0), CipData.of(new byte[4])))
+                    .isInstanceOf(MalformedMessageException.class);
+        }
+        // A written BOOL has no bit number.
+        assertThat(TagCodec.typeOf(set)).isEqualTo(new TagCodec.Type(0xC1, 0));
+        assertThat(TagCodec.encodeValues(set).hex()).isEqualTo("ff");
     }
 
     @org.junit.jupiter.api.Test

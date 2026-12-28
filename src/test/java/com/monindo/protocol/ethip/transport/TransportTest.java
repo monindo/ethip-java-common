@@ -106,6 +106,13 @@ class TransportTest {
                 peer.getOutputStream().write(Encapsulation.request(1, 0, 0, CipData.of(new byte[3_000])).encode());
                 assertThat(get(sink.closed)).isEqualTo("message longer than the limit");
             }
+            // The first four octets give the length: the rest of the header is not awaited.
+            Sink early = new Sink();
+            connect(loop, server.getLocalPort(), early);
+            try (Socket peer = server.accept()) {
+                peer.getOutputStream().write(new byte[] {0x6F, 0, (byte) 0xFF, (byte) 0xFF});
+                assertThat(get(early.closed)).isEqualTo("message longer than the limit");
+            }
             Sink second = new Sink();
             FramedTcp tcp = connect(loop, server.getLocalPort(), second);
             try (Socket peer = server.accept()) {

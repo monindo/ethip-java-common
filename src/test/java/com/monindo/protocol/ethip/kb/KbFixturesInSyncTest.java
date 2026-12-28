@@ -17,9 +17,9 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * The test fixtures are exact copies of the KB: {@code src/test/fixtures/MANIFEST.private} records the sha256 of each
- * KB source and of its copy. A source that changed in the KB, a copy edited by hand, a fixture not in the manifest and
- * a lab capture not copied all fail. The fix is always: run {@code ethip-home/scripts/sync-kb-fixtures.py}.
+ * The test fixtures agree with {@code src/test/fixtures/MANIFEST.private}, which records the sha256 of each source file
+ * and of its copy. A changed source, a copy edited by hand, a fixture not in the manifest and a capture not copied all
+ * fail. The failure message names the fix. Skipped in a public source release.
  */
 class KbFixturesInSyncTest {
 
@@ -59,7 +59,7 @@ class KbFixturesInSyncTest {
         }
         Path corpus = specs.resolve("lab/packet-corpus");
         try (Stream<Path> s = Files.walk(corpus)) {
-            // Directories named _* hold local lab output that git ignores; they are not part of the KB.
+            // Directories named _* hold local output that git ignores: not a source of fixtures.
             s.filter(p -> p.getFileName().toString().endsWith(".pcap"))
                     .map(p -> "lab/packet-corpus/" + corpus.relativize(p).toString().replace('\\', '/'))
                     .filter(p -> !p.startsWith("lab/packet-corpus/_"))

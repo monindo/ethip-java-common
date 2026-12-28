@@ -6,8 +6,8 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * KB requirements (REQ-*) and security requirements (SEC-*) a test verifies. Read by {@code RequirementsCoverageTest}
- * to generate {@code internal/ethip/requirements-coverage.md}.
+ * Protocol requirements (REQ-*) and security requirements (SEC-*) a test verifies. Read by
+ * {@code RequirementsCoverageTest} to generate {@code internal/ethip/requirements-coverage.md}.
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.METHOD, ElementType.TYPE})

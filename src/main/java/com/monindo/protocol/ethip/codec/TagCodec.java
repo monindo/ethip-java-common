@@ -31,6 +31,8 @@ public final class TagCodec {
     public static final int TEMPLATE_CLASS = 0x6C;
     /** The class that holds the change counters of the controller. */
     public static final int CHANGE_CLASS = 0xAC;
+    /** Bits 8 to 10 of the type field of a BOOL: the number of its bit in the octet that holds it. */
+    private static final int BOOL_BIT_NUMBER = 0x0700;
 
     private TagCodec() {
     }
@@ -139,6 +141,10 @@ public final class TagCodec {
     /**
      * Decodes the octets of a whole value. A structure stays one element.
      *
+     * <p>The type field of a BOOL can give the number of its bit, 0 to 7, in bits 8 to 10: a controller answers
+     * {@code 0x03C1} for a BOOL that is bit 3 of its octet. Such a field decodes as a BOOL. Each non-zero octet is
+     * {@code true}.
+     *
      * @param type the type field
      * @param data the octets of all the elements
      * @return the value
@@ -148,7 +154,8 @@ public final class TagCodec {
         if (type.isStructure()) {
             return TagValue.of(new CipValue.Structure(type.handle(), data));
         }
-        CipType t = CipType.ofCode(type.code())
+        boolean bool = (type.code() & ~BOOL_BIT_NUMBER) == CipType.BOOL.code();
+        CipType t = bool ? CipType.BOOL : CipType.ofCode(type.code())
                 .orElseThrow(() -> new MalformedMessageException("unsupported data type " + type.code()));
         if (data.length() == 0 || data.length() % t.size() != 0 || data.length() / t.size() > TagValue.MAX_ELEMENTS) {
             throw new MalformedMessageException("value length does not fit the data type");

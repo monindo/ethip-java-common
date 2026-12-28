@@ -20,14 +20,14 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * Documentation consistency checks (step-2 prompt, section 28), shared by the three repositories through the ethip-common
+ * Documentation consistency checks, shared by the three repositories through the ethip-common
  * test-jar: every mandatory document exists and is not trivial, docs/README.md or internal/README.md indexes it,
  * relative links in AGENTS.md, the docs and the internal documents resolve inside the repository, AGENTS.md commands
  * match the build, SEC statuses agree across documents, no document claims compliance or certification, and the public
- * documents (README.md and docs/) neither mention the knowledge base nor point into internal/, which is left out of
- * public releases. The Java examples of the public documents must be part of compiled test sources, and the code
- * examples of the Javadoc are regions of tests. Each repository's DocsConsistencyTest calls them with its own document
- * list.
+ * documents (README.md and docs/) neither name private files or identifiers nor point into internal/, which is
+ * left out of public releases. The Java examples of the public documents must be part of compiled test sources, and
+ * the code examples of the Javadoc are regions of tests. Each repository's DocsConsistencyTest calls them with its own
+ * document list.
  *
  * <p>In a public source release ({@link Kb#publicExport()}) the checks run on what the release contains: the
  * internal documents and AGENTS.md are absent, and the checks that need them are skipped.
@@ -42,7 +42,7 @@ public final class DocChecks {
     private static final Pattern CLAIM = Pattern.compile(
             "(?i)\\b(is|are|achieves?|meets?)\\s+(fully\\s+)?(IEC\\s*62443[- ]?[0-9-]*\\s+)?(compliant|certified)\\b"
                     + "|\\bSL-?4\\s+(compliant|certified)\\b");
-    /** Mentions of the knowledge base, which is not public: its name, repository, versions, tiers and identifiers. */
+    /** Names and identifiers that are not for the public documents. */
     private static final Pattern KB_MENTION = Pattern.compile(
             "(?i)knowledge[ -]base|ethip-specs|\\bkb[-_ ]?v?[0-9]|\\bKB\\b|\\bTier\\s*[0-9]|\\bREQ-[A-Z0-9]+-[0-9]+|\\blab/");
     /** A path under internal/, of this repository or of a sibling, or the AGENTS.md file: neither is public. */
@@ -374,7 +374,7 @@ public final class DocChecks {
 
     /**
      * The public documents (README.md, CHANGELOG.md, CONTRIBUTING.md, SECURITY.md and every file under docs/) do not
-     * mention the knowledge base and do not link to or name anything under internal/, nor link to a file that
+     * contain a private name or identifier and do not link to or name anything under internal/, nor link to a file that
      * .gitattributes marks {@code export-ignore}: none of these are in public releases.
      */
     public static void publicDocumentsStayPublic() throws IOException {
@@ -393,7 +393,7 @@ public final class DocChecks {
             String text = Files.readString(doc, StandardCharsets.UTF_8);
             Matcher kb = KB_MENTION.matcher(text);
             if (kb.find()) {
-                problems.add(base.relativize(doc) + " mentions the knowledge base: " + kb.group());
+                problems.add(base.relativize(doc) + " contains a private name or identifier: " + kb.group());
             }
             Matcher link = LINK.matcher(text);
             while (link.find()) {
@@ -541,8 +541,8 @@ public final class DocChecks {
     }
 
     /**
-     * AGENTS.md quotes the given commands, the pom has the security-scan profile and the KB properties, the named
-     * files exist, and the coverage ratchet quoted in building.md is the pom's.
+     * AGENTS.md quotes the given commands, the pom has the security-scan profile and the {@code ethip.kb} properties,
+     * the named files exist, and the coverage ratchet quoted in building.md is the pom's.
      */
     public static void agentsCommandsMatchTheBuild(List<String> commands, List<String> files) throws IOException {
         Kb.assumePrivateTree("AGENTS.md");

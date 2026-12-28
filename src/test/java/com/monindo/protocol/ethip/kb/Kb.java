@@ -14,22 +14,21 @@ import org.junit.jupiter.api.Assumptions;
 /**
  * Test data and the private inputs of the build.
  *
- * <p>Test data are copies ("fixtures") of the knowledge base (KB) files that the tests read, made by
- * {@code ethip-home/scripts/sync-kb-fixtures.py}: JSON on the class path under {@code /fixtures/} (shared through
- * the ethip-common test-jar); data that is not published under ethip-common's {@code src/test/fixtures/private/}. {@link
- * KbFixturesInSyncTest} keeps them equal to the KB.
+ * <p>Test data are committed files ("fixtures"): JSON on the class path under {@code /fixtures/} (shared through the
+ * ethip-common test-jar); data that is not published under ethip-common's {@code src/test/fixtures/private/}. Never
+ * edit them by hand: {@link KbFixturesInSyncTest} checks them.
  *
- * <p>The KB itself ({@code -Dethip.kb.dir}, default {@code ../ethip-specs/knowledge-base}) is read only by the tests
- * that check the repository against it. In the private repositories a missing KB fails such a test, unless
- * {@code -Dethip.kb.optional=true}, which skips it (reported as skipped, never as passed). A public source release
- * has no {@code internal/} directory: there these tests always skip.
+ * <p>The directory {@code -Dethip.kb.dir} is read only by the tests that check the private tree. In the private
+ * repositories a missing directory fails such a test, unless {@code -Dethip.kb.optional=true}, which skips it (reported
+ * as skipped, never as passed). A public source release has no {@code internal/} directory: there these tests always
+ * skip.
  */
 public final class Kb {
 
     private Kb() {
     }
 
-    /** {@code true} in a public source release, which leaves out {@code internal/}, the KB and the siblings. */
+    /** {@code true} in a public source release, which leaves out {@code internal/} and the siblings. */
     public static boolean publicExport() {
         return !Files.isDirectory(basedir().resolve("internal"));
     }
@@ -40,17 +39,17 @@ public final class Kb {
     }
 
     public static Path dir() {
-        assumePrivateTree("the knowledge base");
+        assumePrivateTree("the directory ethip.kb.dir");
         String configured = System.getProperty("ethip.kb.dir");
         Path dir = configured != null ? Path.of(configured)
                 : basedir().resolve("../ethip-specs/knowledge-base");
         dir = dir.toAbsolutePath().normalize();
         if (!Files.isRegularFile(dir.resolve("version.json"))) {
-            String message = "knowledge base not found at " + dir + " (set -Dethip.kb.dir)";
+            String message = "no version.json in " + dir + " (set -Dethip.kb.dir)";
             if (Boolean.getBoolean("ethip.kb.optional")) {
                 Assumptions.abort(message);
             }
-            Assertions.fail(message + "; use -Dethip.kb.optional=true to skip KB tests");
+            Assertions.fail(message + "; use -Dethip.kb.optional=true to skip these tests");
         }
         return dir;
     }
@@ -59,7 +58,7 @@ public final class Kb {
         return Path.of(System.getProperty("ethip.basedir", ".")).toAbsolutePath().normalize();
     }
 
-    /** A JSON fixture, by its KB path (for example {@code regression/fuzz-cases.json}), read from the class path. */
+    /** A JSON fixture of the class path, by its path under {@code /fixtures/} ({@code regression/fuzz-cases.json}). */
     public static Map<String, Object> object(String relative) {
         String resource = "/fixtures/" + relative;
         try (InputStream in = Kb.class.getResourceAsStream(resource)) {
@@ -86,7 +85,7 @@ public final class Kb {
         return MiniJson.array(o.get(key));
     }
 
-    /** The KB version, read from the KB itself: only for the tests that need the KB. */
+    /** The version in {@code version.json} of {@link #dir()}: only for the tests of the private tree. */
     public static String kbVersion() {
         try {
             return (String) MiniJson.object(MiniJson.parse(dir().resolve("version.json"))).get("kb_version");
